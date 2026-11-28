@@ -1,4 +1,5 @@
 using System;
+using InterPage.Library.Helpers;
 using InterPage.Library.Services;
 using InterPage.Library.ViewModels;
 using InterPage.Services;
@@ -51,6 +52,8 @@ public class ServiceLocator
         services.AddSingleton<IPdfDocumentReader, PdfPigDocumentReader>();
         services.AddSingleton<IPdfPageRenderer, PdfPageRenderer>();
         services.AddSingleton<IFileHashService, Sha256FileHashService>();
+        services.AddSingleton<IKeywordExtractor, KeywordExtractor>();
+        services.AddSingleton<IKnowledgeGraphService, SqliteKnowledgeGraphService>();
         services.AddSingleton<ILibraryScanService, LibraryScanService>();
         services.AddSingleton<IPreferenceStorage, JsonPreferenceStorage>();
         services.AddSingleton<IFileDialogService, FileDialogService>();

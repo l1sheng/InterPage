@@ -4,13 +4,22 @@
              x:Class="InterPage.Views.SearchView"
              x:DataType="vm:SearchViewModel">
     <ScrollViewer>
-        <StackPanel Spacing="18" MaxWidth="900" HorizontalAlignment="Left">
+        <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
             <TextBlock Text="搜索" Classes="title" />
             <TextBlock Text="{Binding Description}" Classes="subtitle" />
-            <Border Classes="card" Padding="26">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="M0 占位页" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
-                    <TextBlock Text="{Binding Milestone}" Classes="subtitle" />
+
+            <TextBox Text="{Binding SearchText, Mode=TwoWay}"
+                     Watermark="输入关键词，例如：梯度下降"
+                     FontSize="14"
+                     Width="460"
+                     HorizontalAlignment="Left" />
+
+            <Border Classes="card" Padding="24">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="M5 实现全文搜索" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="M4 图谱的关键词节点会先把关键词带到这里；M5 再接入文档/正文/知识点检索。"
+                               Classes="subtitle" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
         </StackPanel>

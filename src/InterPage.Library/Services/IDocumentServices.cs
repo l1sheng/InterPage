@@ -82,3 +82,8 @@ public interface IFileDialogService
 {
     Task<string> PickFolderAsync();
 }
+
+public interface IKnowledgeGraphService
+{
+    Task<KnowledgeGraph> BuildAsync(CancellationToken cancellationToken = default);
+}

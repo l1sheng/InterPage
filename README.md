@@ -1,9 +1,9 @@
 # 页间 InterPage
 
 > 本地 PDF 学习资料知识库 + 可解释知识图谱 + 句子级双向链接。  
-> 当前处于 **M3：句子锚点与跨文档关联**。
+> 当前处于 **M4：知识图谱**。
 
-![M3 句子锚点](docs/screenshots/04-m3-sentence.png)
+![M4 知识图谱](docs/screenshots/07-m4-graph.png)
 
 ## 当前完成
 
@@ -56,6 +56,21 @@
 - [x] 4 条 M3 测试：分句、关联保存、页码/分页、链接跳转
 
 > 当前“文本层”是“句子列表 + 文本块高亮”，不是浏览器式逐字选择；这是本地 PDF 坐标与文本层对齐后的折中实现。
+
+### M4：知识图谱
+
+- [x] 文档节点
+- [x] PDF 书签章节树；无书签时使用页范围作为回退章节
+- [x] 章节按层级缩进布局
+- [x] 中英文关键词提取（本地规则，无 NLP 依赖）
+- [x] 章节边和文档→关键词边
+- [x] 共享关键词边：同一关键词出现在多个文档时高亮
+- [x] 分层画布布局：文档 / 章节 / 关键词三列
+- [x] 点击文档/章节节点跳到对应 PDF 页
+- [x] 点击关键词节点带入搜索页
+- [x] 图谱页加载状态、空资料库提示、统计信息
+
+> 图谱是“可解释的规则图谱”，不是向量语义图谱；关键词来自词频，不做联网/大模型推断。
 
 ## PDF 技术验证结果
 
@@ -159,11 +174,13 @@ dotnet run --project src/InterPage --no-build -- --smoke
 dotnet run --project tools/TestRunner/TestRunner.csproj
 ```
 
-当前 11 条测试：
+当前 13 条测试：
 
 ```text
 PASS DocumentViewModelTests.OpenLink_ShouldNavigateToTargetPageAndSentence
 PASS DocumentViewModelTests.Load_PagesAndPaging_ShouldWork
+PASS KeywordExtractorTests.Extract_ShouldReturnFrequentKeywords
+PASS KnowledgeGraphServiceTests.Build_ShouldCreateChaptersAndSharedKeywordEdges
 PASS LibraryScanServiceTests.Scan_NewPdf_AddsDocumentAndPersistsPagesAndBlocks
 PASS LibraryScanServiceTests.Scan_UnchangedPdf_SkipsIt
 PASS LinkEditorViewModelTests.SearchAndSave_ShouldCreateManualLink
@@ -173,7 +190,7 @@ PASS SentenceSplitterTests.Split_ShouldKeepPunctuationAndOffsets
 PASS SentenceSplitterTests.Split_EmptyOrWhitespace_ShouldReturnNothing
 PASS ViewModelBaseTests.SetParameter_ShouldStoreDocument
 PASS ViewModelBaseTests.PlaceholderPages_ShouldExposeTitles
-passed=11 failed=0
+passed=13 failed=0
 ```
 
 在正常环境可运行 `dotnet test InterPage.sln`。
@@ -194,12 +211,12 @@ PDF 解析、渲染、UI、MVVM、DI 和测试依赖的授权说明见：
 
 Reicon 图标库目前尚未接入 InterPage；当前页面使用的是 Unicode 字符。后续接入图标时会补充 Reicon 的 MIT 声明。
 
-## 下一步（M4）
+## 下一步（M5）
 
-- 章节树
-- 关键词节点
-- 文档/知识点共享关键词边
-- 图谱布局与节点跳转
+- 文档/全文/知识点搜索
+- 文档数、页数、链接数统计
+- 学习文件夹/缓存设置
+- 补齐剩余页面，达到课程要求的页面与类型数量
 
 详细规划见项目根目录的 `InterPage-PLAN.md`。
 - 文档资料库页面

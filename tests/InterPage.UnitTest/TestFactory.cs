@@ -16,6 +16,16 @@ internal static class TestFactory
             Substitute.For<IContentNavigationService>());
     }
 
+    public static GraphViewModel CreateGraphViewModel()
+    {
+        return new GraphViewModel(
+            Substitute.For<IKnowledgeGraphService>(),
+            Substitute.For<IDocumentStorage>(),
+            Substitute.For<IContentNavigationService>(),
+            Substitute.For<IMenuNavigationService>(),
+            new SearchViewModel());
+    }
+
     public static DocumentViewModel CreateDocumentViewModel()
     {
         return new DocumentViewModel(

@@ -26,5 +26,9 @@ public class MenuNavigationService : IMenuNavigationService
         {
             locator.LibraryViewModel.Activate();
         }
+        else if (pageKey == MenuNavigationConstant.Graph)
+        {
+            locator.GraphViewModel.Activate();
+        }
     }
 }
