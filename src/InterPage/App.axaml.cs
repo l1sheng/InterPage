@@ -50,6 +50,25 @@ public partial class App : Application
         var outputDirectory = Path.Combine(AppContext.BaseDirectory, "smoke");
         Directory.CreateDirectory(outputDirectory);
 
+        var smokeFolder = Environment.GetEnvironmentVariable("INTERPAGE_SMOKE_FOLDER");
+        if (!string.IsNullOrWhiteSpace(smokeFolder))
+        {
+            locator.PreferenceStorage.Set("library.folder", smokeFolder);
+            var summary = await locator.LibraryScanService.ScanAsync(smokeFolder);
+            Console.WriteLine("smoke scan: " + summary.SummaryText);
+            await locator.LibraryViewModel.ActivateAsync();
+
+            var first = locator.LibraryViewModel.Documents.FirstOrDefault();
+            if (first is not null)
+            {
+                locator.LibraryViewModel.OpenDocumentCommand.Execute(first);
+                await Task.Delay(350);
+                Capture(desktop, Path.Combine(outputDirectory, "00-Document-detail.png"));
+                Console.WriteLine($"smoke document: {locator.DocumentViewModel.PageTitle}");
+                locator.MainViewModel.GoBack();
+            }
+        }
+
         var pages = new[]
         {
             MenuNavigationConstant.Document,

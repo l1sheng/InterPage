@@ -5,13 +5,30 @@
              x:DataType="vm:DocumentViewModel">
     <ScrollViewer>
         <StackPanel Spacing="18" MaxWidth="900" HorizontalAlignment="Left">
-            <TextBlock Text="文档" Classes="title" />
-            <TextBlock Text="{Binding Description}" Classes="subtitle" />
+            <StackPanel Spacing="5">
+                <TextBlock Text="{Binding Title}" Classes="title" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding StatusText}" Classes="subtitle" />
+            </StackPanel>
+
             <Border Classes="card" Padding="26">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="M0 占位页" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
-                    <TextBlock Text="{Binding Milestone}" Classes="subtitle" />
-                    <TextBlock Text="{Binding FilePath}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                <StackPanel Spacing="12">
+                    <TextBlock Text="文档信息" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Text="文件路径" Classes="subtitle" Margin="0,0,16,8" />
+                        <TextBlock Grid.Column="1" Text="{Binding FilePath}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <TextBlock Grid.Row="1" Text="页数" Classes="subtitle" Margin="0,0,16,8" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PageCountText}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,0,0,8" />
+                        <TextBlock Grid.Row="2" Text="状态" Classes="subtitle" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding StatusText}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                    <TextBlock Text="{Binding Description}" Classes="subtitle" />
                 </StackPanel>
             </Border>
         </StackPanel>

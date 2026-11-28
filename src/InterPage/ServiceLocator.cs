@@ -28,6 +28,8 @@ public class ServiceLocator
     public IRootNavigationService RootNavigationService => _provider.GetRequiredService<IRootNavigationService>();
     public IMenuNavigationService MenuNavigationService => _provider.GetRequiredService<IMenuNavigationService>();
     public IContentNavigationService ContentNavigationService => _provider.GetRequiredService<IContentNavigationService>();
+    public ILibraryScanService LibraryScanService => _provider.GetRequiredService<ILibraryScanService>();
+    public IPreferenceStorage PreferenceStorage => _provider.GetRequiredService<IPreferenceStorage>();
 
     public void Initialize()
     {
@@ -41,11 +43,21 @@ public class ServiceLocator
         services.AddSingleton<SearchViewModel>();
         services.AddSingleton<SettingsViewModel>();
 
+        services.AddSingleton<IDatabase, SqliteDatabase>();
+        services.AddSingleton<IDocumentStorage, SqliteDocumentStorage>();
+        services.AddSingleton<IPdfDocumentReader, PdfPigDocumentReader>();
+        services.AddSingleton<IFileHashService, Sha256FileHashService>();
+        services.AddSingleton<ILibraryScanService, LibraryScanService>();
+        services.AddSingleton<IPreferenceStorage, JsonPreferenceStorage>();
+        services.AddSingleton<IFileDialogService, FileDialogService>();
+
         services.AddSingleton<IRootNavigationService, RootNavigationService>();
         services.AddSingleton<IMenuNavigationService, MenuNavigationService>();
         services.AddSingleton<IContentNavigationService, ContentNavigationService>();
 
         _provider = services.BuildServiceProvider();
         _current = this;
+
+        _provider.GetRequiredService<IDatabase>().Initialize();
     }
 }

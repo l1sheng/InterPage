@@ -1,18 +1,156 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:InterPage.Library.ViewModels"
+             xmlns:models="using:InterPage.Library.Models"
              x:Class="InterPage.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
-    <ScrollViewer>
-        <StackPanel Spacing="18" MaxWidth="900" HorizontalAlignment="Left">
-            <TextBlock Text="资料库" Classes="title" />
-            <TextBlock Text="{Binding Description}" Classes="subtitle" />
-            <Border Classes="card" Padding="26">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="M0 占位页" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
-                    <TextBlock Text="{Binding Milestone}" Classes="subtitle" />
+    <UserControl.Styles>
+        <Style Selector="Button.card">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,18">
+            <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="资料库" Classes="title" />
+                    <Border Background="{DynamicResource SurfaceBrush}"
+                            CornerRadius="20"
+                            Padding="10,3"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DocumentCountText}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Border>
                 </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                <TextBlock Text="{Binding StatusText}" Classes="subtitle" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+                <Button Content="选择文件夹"
+                        Command="{Binding ChooseFolderCommand}"
+                        Background="{DynamicResource AccentBrush}"
+                        Foreground="White"
+                        BorderThickness="0"
+                        CornerRadius="10"
+                        Padding="16,8" />
+                <Button Content="重新扫描"
+                        Command="{Binding RefreshCommand}"
+                        Background="{DynamicResource SurfaceBrush}"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                        BorderThickness="0"
+                        CornerRadius="10"
+                        Padding="16,8" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1"
+                Background="{DynamicResource SurfaceBrush}"
+                CornerRadius="12"
+                Padding="14,10"
+                Margin="0,0,0,14">
+            <Grid ColumnDefinitions="Auto,*">
+                <TextBlock Text="学习目录" Classes="subtitle" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding FolderDisplayText}"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="12,0,0,0"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2"
+                IsVisible="{Binding IsEmpty}"
+                Classes="card"
+                Padding="46">
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="14"
+                        MaxWidth="480">
+                <TextBlock Text="▤" FontSize="38" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Text="资料库还是空的" Classes="title" FontSize="22"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="选择一个包含 PDF 的学习文件夹，InterPage 会扫描并提取页、文本块和扫描版标记。"
+                           Classes="subtitle"
+                           TextAlignment="Center" />
+                <Button Content="选择学习文件夹"
+                        Command="{Binding ChooseFolderCommand}"
+                        Background="{DynamicResource AccentBrush}"
+                        Foreground="White"
+                        BorderThickness="0"
+                        CornerRadius="10"
+                        Padding="18,9"
+                        HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" IsVisible="{Binding !IsEmpty}">
+            <ItemsControl ItemsSource="{Binding Documents}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:DocumentRecord">
+                        <Button Classes="card" Click="OnDocumentClick" Margin="0,0,0,12">
+                            <Border Background="{DynamicResource SurfaceBrush}"
+                                    CornerRadius="16"
+                                    Padding="18"
+                                    BoxShadow="0 6 18 0 #08000000">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="7">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Title}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" />
+                                            <Border IsVisible="{Binding IsScanned}"
+                                                    Background="#FFF3E0"
+                                                    CornerRadius="8"
+                                                    Padding="7,2"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="扫描版"
+                                                           FontSize="10"
+                                                           Foreground="#B26A00" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding FileName}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Orientation="Horizontal" Spacing="14">
+                                            <TextBlock Text="{Binding PageCountText}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                            <TextBlock Text="{Binding FileSizeText}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                            <TextBlock Text="{Binding LastModifiedText}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1"
+                                               Text="›"
+                                               FontSize="24"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               VerticalAlignment="Center"
+                                               Margin="14,0,0,0" />
+                                </Grid>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

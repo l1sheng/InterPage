@@ -10,7 +10,7 @@ public class MainViewModelTests
     public void SetMenuAndContent_ShouldSelectMenuAndClearBackStack()
     {
         var main = new MainViewModel();
-        var library = new LibraryViewModel();
+        var library = TestFactory.CreateLibraryViewModel();
         var settings = new SettingsViewModel();
 
         main.SetMenuAndContent(MenuNavigationConstant.Library, library);
@@ -26,7 +26,7 @@ public class MainViewModelTests
     public void PushContent_ShouldAllowGoBack()
     {
         var main = new MainViewModel();
-        var library = new LibraryViewModel();
+        var library = TestFactory.CreateLibraryViewModel();
         var document = new DocumentViewModel();
 
         main.SetMenuAndContent(MenuNavigationConstant.Library, library);

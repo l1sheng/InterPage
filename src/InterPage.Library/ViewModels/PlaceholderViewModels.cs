@@ -3,37 +3,6 @@ namespace InterPage.Library.ViewModels;
 /// <summary>
 /// M0 占位页：只验证导航和 ViewLocator，后续替换为真实页面。
 /// </summary>
-public class LibraryViewModel : ViewModelBase
-{
-    public override string PageTitle => "资料库";
-
-    public string Description => "扫描本地文件夹中的 PDF，建立资料库。";
-
-    public string Milestone => "M1 实现：文件夹扫描、PDF 列表、文本提取、扫描版检测。";
-}
-
-public class DocumentViewModel : ViewModelBase
-{
-    private string _filePath;
-
-    public override string PageTitle => "文档";
-
-    public string Description => "阅读 PDF，查看目录，选中句子并建立锚点。";
-
-    public string Milestone => "M2/M3 实现：页面渲染、文本层、句子锚点、跳转高亮。";
-
-    public string FilePath
-    {
-        get => _filePath;
-        private set => SetProperty(ref _filePath, value);
-    }
-
-    public override void SetParameter(object parameter)
-    {
-        FilePath = parameter as string;
-    }
-}
-
 public class GraphViewModel : ViewModelBase
 {
     public override string PageTitle => "知识图谱";

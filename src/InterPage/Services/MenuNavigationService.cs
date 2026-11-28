@@ -21,5 +21,10 @@ public class MenuNavigationService : IMenuNavigationService
         };
 
         locator.MainViewModel.SetMenuAndContent(pageKey, viewModel);
+
+        if (pageKey == MenuNavigationConstant.Library)
+        {
+            locator.LibraryViewModel.Activate();
+        }
     }
 }
