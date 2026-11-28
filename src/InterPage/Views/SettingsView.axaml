@@ -4,15 +4,68 @@
              x:Class="InterPage.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
     <ScrollViewer>
-        <StackPanel Spacing="18" MaxWidth="900" HorizontalAlignment="Left">
-            <TextBlock Text="设置" Classes="title" />
-            <TextBlock Text="{Binding Description}" Classes="subtitle" />
-            <Border Classes="card" Padding="26">
+        <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel Spacing="5">
+                <TextBlock Text="设置" Classes="title" />
+                <TextBlock Text="{Binding Description}" Classes="subtitle" />
+            </StackPanel>
+
+            <Border Classes="card" Padding="22">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="M0 占位页" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
-                    <TextBlock Text="{Binding Milestone}" Classes="subtitle" />
+                    <TextBlock Text="学习文件夹" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="{Binding LibraryFolderDisplay}"
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="选择文件夹"
+                                Command="{Binding ChooseFolderCommand}"
+                                Padding="14,7"
+                                Background="{DynamicResource AccentBrush}"
+                                Foreground="White"
+                                BorderThickness="0"
+                                CornerRadius="8" />
+                        <Button Content="刷新信息"
+                                Command="{Binding RefreshCommand}"
+                                Padding="14,7"
+                                Background="{DynamicResource SurfaceBrush}"
+                                BorderThickness="0"
+                                CornerRadius="8" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
+
+            <Border Classes="card" Padding="22">
+                <StackPanel Spacing="9">
+                    <TextBlock Text="本地数据" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Text="数据目录" Classes="subtitle" />
+                        <TextBlock Grid.Column="1" Text="{Binding DataDirectory}"
+                                   FontSize="11" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Row="1" Text="数据库" Classes="subtitle" Margin="0,6,0,0" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DatabasePath}"
+                                   FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Row="2" Text="数据库大小" Classes="subtitle" Margin="0,6,0,0" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DatabaseSizeText}"
+                                   FontSize="11" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="22">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="页面缓存" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="{Binding CacheText}" Classes="subtitle" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding StatusText}" Classes="caption" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

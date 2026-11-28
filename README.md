@@ -1,9 +1,9 @@
 # 页间 InterPage
 
 > 本地 PDF 学习资料知识库 + 可解释知识图谱 + 句子级双向链接。  
-> 当前处于 **M4：知识图谱**。
+> 当前处于 **M5：搜索 / 统计 / 设置 · 功能收尾**。
 
-![M4 知识图谱](docs/screenshots/07-m4-graph.png)
+![M5 搜索](docs/screenshots/08-m5-search.png)
 
 ## 当前完成
 
@@ -71,6 +71,22 @@
 - [x] 图谱页加载状态、空资料库提示、统计信息
 
 > 图谱是“可解释的规则图谱”，不是向量语义图谱；关键词来自词频，不做联网/大模型推断。
+
+### M5：搜索 / 统计 / 设置
+
+- [x] 搜索文档标题、文件名
+- [x] 搜索正文句子
+- [x] 搜索知识图谱关键词
+- [x] 搜索结果按文档/正文/知识点分类
+- [x] 点击结果跳到目标文档、页、句子
+- [x] 统计页：文档数、页数、句子锚点、关联数、扫描版数、数据库大小
+- [x] 设置页：学习文件夹、数据目录、数据库路径、数据库大小、缓存说明
+- [x] 帮助页：基本流程和能力边界
+- [x] 关于页：版本、技术栈、授权说明
+- [x] 页面数量：8 个菜单页 + 句子关联编辑页 = 9 个功能页
+- [x] 1 条搜索服务测试
+
+> M5 的搜索是本地 SQLite + 规则关键词检索；不做联网、OCR 或语义向量检索。
 
 ## PDF 技术验证结果
 
@@ -174,7 +190,7 @@ dotnet run --project src/InterPage --no-build -- --smoke
 dotnet run --project tools/TestRunner/TestRunner.csproj
 ```
 
-当前 13 条测试：
+当前 14 条测试：
 
 ```text
 PASS DocumentViewModelTests.OpenLink_ShouldNavigateToTargetPageAndSentence
@@ -186,11 +202,12 @@ PASS LibraryScanServiceTests.Scan_UnchangedPdf_SkipsIt
 PASS LinkEditorViewModelTests.SearchAndSave_ShouldCreateManualLink
 PASS MainViewModelTests.SetMenuAndContent_ShouldSelectMenuAndClearBackStack
 PASS MainViewModelTests.PushContent_ShouldAllowGoBack
+PASS SearchServiceTests.Search_ShouldReturnDocumentSentenceAndKeywordResults
 PASS SentenceSplitterTests.Split_ShouldKeepPunctuationAndOffsets
 PASS SentenceSplitterTests.Split_EmptyOrWhitespace_ShouldReturnNothing
 PASS ViewModelBaseTests.SetParameter_ShouldStoreDocument
 PASS ViewModelBaseTests.PlaceholderPages_ShouldExposeTitles
-passed=13 failed=0
+passed=14 failed=0
 ```
 
 在正常环境可运行 `dotnet test InterPage.sln`。
@@ -211,12 +228,12 @@ PDF 解析、渲染、UI、MVVM、DI 和测试依赖的授权说明见：
 
 Reicon 图标库目前尚未接入 InterPage；当前页面使用的是 Unicode 字符。后续接入图标时会补充 Reicon 的 MIT 声明。
 
-## 下一步（M5）
+## 下一步（M6）
 
-- 文档/全文/知识点搜索
-- 文档数、页数、链接数统计
-- 学习文件夹/缓存设置
-- 补齐剩余页面，达到课程要求的页面与类型数量
+- 最终截图与演示数据
+- 课程报告
+- 源码压缩包检查：排除 bin/obj/.data，控制在 10MB 内
+- 最终启动与构建验证
 
 详细规划见项目根目录的 `InterPage-PLAN.md`。
 - 文档资料库页面

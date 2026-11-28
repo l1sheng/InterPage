@@ -24,7 +24,10 @@ public class ServiceLocator
     public DocumentViewModel DocumentViewModel => _provider.GetRequiredService<DocumentViewModel>();
     public GraphViewModel GraphViewModel => _provider.GetRequiredService<GraphViewModel>();
     public SearchViewModel SearchViewModel => _provider.GetRequiredService<SearchViewModel>();
+    public StatisticsViewModel StatisticsViewModel => _provider.GetRequiredService<StatisticsViewModel>();
     public SettingsViewModel SettingsViewModel => _provider.GetRequiredService<SettingsViewModel>();
+    public HelpViewModel HelpViewModel => _provider.GetRequiredService<HelpViewModel>();
+    public AboutViewModel AboutViewModel => _provider.GetRequiredService<AboutViewModel>();
     public LinkEditorViewModel LinkEditorViewModel => _provider.GetRequiredService<LinkEditorViewModel>();
 
     public IRootNavigationService RootNavigationService => _provider.GetRequiredService<IRootNavigationService>();
@@ -43,7 +46,10 @@ public class ServiceLocator
         services.AddSingleton<DocumentViewModel>();
         services.AddSingleton<GraphViewModel>();
         services.AddSingleton<SearchViewModel>();
+        services.AddSingleton<StatisticsViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<HelpViewModel>();
+        services.AddSingleton<AboutViewModel>();
         services.AddSingleton<LinkEditorViewModel>();
 
         services.AddSingleton<IDatabase, SqliteDatabase>();
@@ -54,6 +60,8 @@ public class ServiceLocator
         services.AddSingleton<IFileHashService, Sha256FileHashService>();
         services.AddSingleton<IKeywordExtractor, KeywordExtractor>();
         services.AddSingleton<IKnowledgeGraphService, SqliteKnowledgeGraphService>();
+        services.AddSingleton<ISearchService, SqliteSearchService>();
+        services.AddSingleton<IStatisticsService, SqliteStatisticsService>();
         services.AddSingleton<ILibraryScanService, LibraryScanService>();
         services.AddSingleton<IPreferenceStorage, JsonPreferenceStorage>();
         services.AddSingleton<IFileDialogService, FileDialogService>();

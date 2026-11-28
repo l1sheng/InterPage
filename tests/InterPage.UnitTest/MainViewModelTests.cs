@@ -11,7 +11,7 @@ public class MainViewModelTests
     {
         var main = new MainViewModel();
         var library = TestFactory.CreateLibraryViewModel();
-        var settings = new SettingsViewModel();
+        var settings = TestFactory.CreateSettingsViewModel();
 
         main.SetMenuAndContent(MenuNavigationConstant.Library, library);
         main.PushContent(settings);

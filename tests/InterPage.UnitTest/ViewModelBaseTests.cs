@@ -29,7 +29,7 @@ public class ViewModelBaseTests
         Assert.Equal("资料库", TestFactory.CreateLibraryViewModel().PageTitle);
         Assert.Equal("文档", TestFactory.CreateDocumentViewModel().PageTitle);
         Assert.Equal("知识图谱", TestFactory.CreateGraphViewModel().PageTitle);
-        Assert.Equal("搜索", new SearchViewModel().PageTitle);
-        Assert.Equal("设置", new SettingsViewModel().PageTitle);
+        Assert.Equal("搜索", TestFactory.CreateSearchViewModel().PageTitle);
+        Assert.Equal("设置", TestFactory.CreateSettingsViewModel().PageTitle);
     }
 }

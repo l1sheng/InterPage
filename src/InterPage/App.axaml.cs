@@ -109,14 +109,23 @@ public partial class App : Application
             MenuNavigationConstant.Document,
             MenuNavigationConstant.Graph,
             MenuNavigationConstant.Search,
+            MenuNavigationConstant.Statistics,
             MenuNavigationConstant.Settings,
+            MenuNavigationConstant.Help,
+            MenuNavigationConstant.About,
             MenuNavigationConstant.Library
         };
 
         for (var i = 0; i < pages.Length; i++)
         {
+            if (pages[i] == MenuNavigationConstant.Search)
+            {
+                locator.SearchViewModel.SearchText = "PDF";
+                await locator.SearchViewModel.SearchCommand.ExecuteAsync(null);
+            }
+
             locator.MenuNavigationService.NavigateTo(pages[i]);
-            await Task.Delay(350);
+            await Task.Delay(500);
             var title = locator.MainViewModel.CurrentContent?.PageTitle ?? "(null)";
             Capture(desktop, Path.Combine(outputDirectory, $"{i + 1:00}-{pages[i]}.png"));
             Console.WriteLine($"smoke page {i + 1}: {pages[i]} -> {title}");

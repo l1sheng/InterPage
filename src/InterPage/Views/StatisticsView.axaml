@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:InterPage.Library.ViewModels"
+             x:Class="InterPage.Views.StatisticsView"
+             x:DataType="vm:StatisticsViewModel">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Left">
+            <StackPanel Spacing="5">
+                <TextBlock Text="统计" Classes="title" />
+                <TextBlock Text="{Binding Description}" Classes="subtitle" />
+                <TextBlock Text="{Binding StatusText}" Classes="caption" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto">
+                <Border Classes="card" Padding="18" Margin="0,0,10,10">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="文档" Classes="caption" />
+                        <TextBlock Text="{Binding DocumentCountText}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="card" Padding="18" Margin="0,0,10,10">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="页数" Classes="caption" />
+                        <TextBlock Text="{Binding PageCountText}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="card" Padding="18" Margin="0,0,0,10">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="句子锚点" Classes="caption" />
+                        <TextBlock Text="{Binding SentenceCountText}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="1" Classes="card" Padding="18" Margin="0,0,10,0">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="句子关联" Classes="caption" />
+                        <TextBlock Text="{Binding LinkCountText}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="1" Classes="card" Padding="18" Margin="0,0,10,0">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="扫描版文档" Classes="caption" />
+                        <TextBlock Text="{Binding ScannedCountText}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="2" Classes="card" Padding="18">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="数据库大小" Classes="caption" />
+                        <TextBlock Text="{Binding DatabaseSizeText}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

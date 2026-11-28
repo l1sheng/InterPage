@@ -16,7 +16,10 @@ public class MenuNavigationService : IMenuNavigationService
             MenuNavigationConstant.Document => locator.DocumentViewModel,
             MenuNavigationConstant.Graph => locator.GraphViewModel,
             MenuNavigationConstant.Search => locator.SearchViewModel,
+            MenuNavigationConstant.Statistics => locator.StatisticsViewModel,
             MenuNavigationConstant.Settings => locator.SettingsViewModel,
+            MenuNavigationConstant.Help => locator.HelpViewModel,
+            MenuNavigationConstant.About => locator.AboutViewModel,
             _ => throw new ArgumentException($"未知菜单：{pageKey}")
         };
 
@@ -29,6 +32,10 @@ public class MenuNavigationService : IMenuNavigationService
         else if (pageKey == MenuNavigationConstant.Graph)
         {
             locator.GraphViewModel.Activate();
+        }
+        else if (pageKey == MenuNavigationConstant.Statistics)
+        {
+            locator.StatisticsViewModel.Activate();
         }
     }
 }

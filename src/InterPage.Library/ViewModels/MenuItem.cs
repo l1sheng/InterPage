@@ -16,6 +16,9 @@ public class MenuItem
         new() { Key = "Document", Name = "文档", Icon = "▣" },
         new() { Key = "Graph", Name = "图谱", Icon = "◎" },
         new() { Key = "Search", Name = "搜索", Icon = "⌕" },
-        new() { Key = "Settings", Name = "设置", Icon = "⚙" }
+        new() { Key = "Statistics", Name = "统计", Icon = "▥" },
+        new() { Key = "Settings", Name = "设置", Icon = "⚙" },
+        new() { Key = "Help", Name = "帮助", Icon = "?" },
+        new() { Key = "About", Name = "关于", Icon = "i" }
     };
 }

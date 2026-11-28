@@ -1,27 +1,76 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:InterPage.Library.ViewModels"
+             xmlns:models="using:InterPage.Library.Models"
              x:Class="InterPage.Views.SearchView"
              x:DataType="vm:SearchViewModel">
-    <ScrollViewer>
-        <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
+    <Grid RowDefinitions="Auto,Auto,*">
+        <StackPanel Spacing="5" Margin="0,0,0,16">
             <TextBlock Text="搜索" Classes="title" />
             <TextBlock Text="{Binding Description}" Classes="subtitle" />
-
-            <TextBox Text="{Binding SearchText, Mode=TwoWay}"
-                     Watermark="输入关键词，例如：梯度下降"
-                     FontSize="14"
-                     Width="460"
-                     HorizontalAlignment="Left" />
-
-            <Border Classes="card" Padding="24">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="M5 实现全文搜索" FontSize="12" FontWeight="SemiBold"
-                               Foreground="{DynamicResource AccentBrush}" />
-                    <TextBlock Text="M4 图谱的关键词节点会先把关键词带到这里；M5 再接入文档/正文/知识点检索。"
-                               Classes="subtitle" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
         </StackPanel>
-    </ScrollViewer>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+            <TextBox Text="{Binding SearchText, Mode=TwoWay}"
+                     Watermark="搜索文档标题、正文或知识点"
+                     FontSize="14"
+                     KeyDown="OnSearchKeyDown" />
+            <Button Grid.Column="1"
+                    Content="搜索"
+                    Command="{Binding SearchCommand}"
+                    Margin="8,0,0,0"
+                    Padding="20,9"
+                    Background="{DynamicResource AccentBrush}"
+                    Foreground="White"
+                    BorderThickness="0"
+                    CornerRadius="8" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="2">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding StatusText}" Classes="subtitle" />
+                    <TextBlock Grid.Column="1" Text="{Binding ResultCountText}"
+                               Classes="caption" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Results}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:SearchResultItem">
+                            <Button Click="OnResultClick"
+                                    Margin="0,0,0,8"
+                                    Padding="0"
+                                    HorizontalAlignment="Stretch"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    HorizontalContentAlignment="Stretch">
+                                <Border Classes="card" Padding="16">
+                                    <StackPanel Spacing="5">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Border Background="#EAF1FF" CornerRadius="6"
+                                                    Padding="6,2">
+                                                <TextBlock Text="{Binding KindText}"
+                                                           FontSize="10"
+                                                           Foreground="{DynamicResource AccentBrush}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding LocationText}"
+                                                       FontSize="10"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Title}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Snippet}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

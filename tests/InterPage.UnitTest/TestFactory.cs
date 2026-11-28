@@ -23,7 +23,22 @@ internal static class TestFactory
             Substitute.For<IDocumentStorage>(),
             Substitute.For<IContentNavigationService>(),
             Substitute.For<IMenuNavigationService>(),
-            new SearchViewModel());
+            CreateSearchViewModel());
+    }
+
+    public static SearchViewModel CreateSearchViewModel()
+    {
+        return new SearchViewModel(
+            Substitute.For<ISearchService>(),
+            Substitute.For<IDocumentStorage>(),
+            Substitute.For<IContentNavigationService>());
+    }
+
+    public static SettingsViewModel CreateSettingsViewModel()
+    {
+        return new SettingsViewModel(
+            Substitute.For<IPreferenceStorage>(),
+            Substitute.For<IFileDialogService>());
     }
 
     public static DocumentViewModel CreateDocumentViewModel()
