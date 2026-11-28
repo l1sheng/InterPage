@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using InterPage.Library.Models;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Outline;
 
 namespace InterPage.Library.Services;
 
@@ -82,6 +83,43 @@ public class PdfPigDocumentReader : IPdfDocumentReader
             Blocks = blocks,
             IsScanned = pages.Count > 0 && pages.All(page => page.IsScanned)
         });
+    }
+
+    public Task<IReadOnlyList<PdfOutlineItem>> ReadOutlineAsync(string filePath,
+        CancellationToken cancellationToken = default)
+    {
+        var items = new List<PdfOutlineItem>();
+
+        using var document = PdfDocument.Open(filePath);
+        if (!document.TryGetBookmarks(out var bookmarks))
+        {
+            return Task.FromResult<IReadOnlyList<PdfOutlineItem>>(items);
+        }
+
+        foreach (var node in bookmarks.GetNodes())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var pageNumber = node switch
+            {
+                DocumentBookmarkNode documentNode => documentNode.PageNumber,
+                _ => 0
+            };
+
+            if (pageNumber <= 0 || string.IsNullOrWhiteSpace(node.Title))
+            {
+                continue;
+            }
+
+            items.Add(new PdfOutlineItem
+            {
+                Title = node.Title.Trim(),
+                PageNumber = pageNumber,
+                Level = Math.Max(1, node.Level)
+            });
+        }
+
+        return Task.FromResult<IReadOnlyList<PdfOutlineItem>>(items);
     }
 
     private static List<List<Word>> GroupIntoLines(IEnumerable<Word> words)

@@ -1,6 +1,7 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:InterPage"
+             xmlns:conv="using:InterPage.Converters"
              x:Class="InterPage.App"
              RequestedThemeVariant="Light">
     <Application.DataTemplates>
@@ -16,6 +17,8 @@
         <SolidColorBrush x:Key="TextMutedBrush" Color="#9AA3AD" />
         <SolidColorBrush x:Key="AccentBrush" Color="#4176E6" />
         <SolidColorBrush x:Key="BorderBrush" Color="#E8EBEF" />
+
+        <conv:ByteArrayToBitmapConverter x:Key="ByteArrayToBitmap" />
     </Application.Resources>
 
     <Application.Styles>

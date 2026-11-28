@@ -46,6 +46,7 @@ public class ServiceLocator
         services.AddSingleton<IDatabase, SqliteDatabase>();
         services.AddSingleton<IDocumentStorage, SqliteDocumentStorage>();
         services.AddSingleton<IPdfDocumentReader, PdfPigDocumentReader>();
+        services.AddSingleton<IPdfPageRenderer, PdfPageRenderer>();
         services.AddSingleton<IFileHashService, Sha256FileHashService>();
         services.AddSingleton<ILibraryScanService, LibraryScanService>();
         services.AddSingleton<IPreferenceStorage, JsonPreferenceStorage>();

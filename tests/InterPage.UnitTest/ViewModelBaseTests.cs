@@ -9,7 +9,7 @@ public class ViewModelBaseTests
     [Fact]
     public void SetParameter_ShouldStoreDocument()
     {
-        var vm = new DocumentViewModel();
+        var vm = TestFactory.CreateDocumentViewModel();
 
         vm.SetParameter(new DocumentRecord
         {
@@ -20,14 +20,14 @@ public class ViewModelBaseTests
 
         Assert.Equal("测试文档", vm.Title);
         Assert.Equal("/tmp/sample.pdf", vm.FilePath);
-        Assert.Equal("3 页", vm.PageCountText);
+        Assert.Equal(3, vm.Document.PageCount);
     }
 
     [Fact]
     public void PlaceholderPages_ShouldExposeTitles()
     {
         Assert.Equal("资料库", TestFactory.CreateLibraryViewModel().PageTitle);
-        Assert.Equal("文档", new DocumentViewModel().PageTitle);
+        Assert.Equal("文档", TestFactory.CreateDocumentViewModel().PageTitle);
         Assert.Equal("知识图谱", new GraphViewModel().PageTitle);
         Assert.Equal("搜索", new SearchViewModel().PageTitle);
         Assert.Equal("设置", new SettingsViewModel().PageTitle);

@@ -28,6 +28,17 @@ public interface IDocumentStorage
 public interface IPdfDocumentReader
 {
     Task<PdfDocumentData> ReadAsync(string filePath, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<PdfOutlineItem>> ReadOutlineAsync(string filePath,
+        CancellationToken cancellationToken = default);
+}
+
+public interface IPdfPageRenderer
+{
+    Task<byte[]> RenderPageAsync(string filePath,
+        int pageNumber,
+        int dpi = 144,
+        CancellationToken cancellationToken = default);
 }
 
 public interface IFileHashService

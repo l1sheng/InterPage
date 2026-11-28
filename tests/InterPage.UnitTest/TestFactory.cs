@@ -15,4 +15,12 @@ internal static class TestFactory
             Substitute.For<IPreferenceStorage>(),
             Substitute.For<IContentNavigationService>());
     }
+
+    public static DocumentViewModel CreateDocumentViewModel()
+    {
+        return new DocumentViewModel(
+            Substitute.For<IDocumentStorage>(),
+            Substitute.For<IPdfPageRenderer>(),
+            Substitute.For<IPdfDocumentReader>());
+    }
 }

@@ -27,7 +27,7 @@ public class MainViewModelTests
     {
         var main = new MainViewModel();
         var library = TestFactory.CreateLibraryViewModel();
-        var document = new DocumentViewModel();
+        var document = TestFactory.CreateDocumentViewModel();
 
         main.SetMenuAndContent(MenuNavigationConstant.Library, library);
         main.PushContent(document);

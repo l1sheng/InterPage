@@ -71,11 +71,11 @@
                         Padding="12"
                         BoxShadow="0 6 18 0 #08000000">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="M1 资料库"
+                        <TextBlock Text="M2 阅读器"
                                    FontSize="11"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource AccentBrush}" />
-                        <TextBlock Text="扫描 / 文本提取 / 元数据"
+                        <TextBlock Text="资料库 / 渲染 / 阅读"
                                    FontSize="10"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    TextWrapping="Wrap" />
@@ -88,13 +88,15 @@
             <Grid ColumnDefinitions="Auto,*,Auto" Margin="28,0" VerticalAlignment="Center">
                 <Button IsVisible="{Binding CanGoBack}"
                         Command="{Binding GoBackCommand}"
+                        Classes="ghost"
                         Content="←"
                         Background="Transparent"
                         BorderThickness="0"
                         FontSize="20"
                         Padding="8"
                         Margin="0,0,10,0"
-                        FocusAdorner="{x:Null}" />
+                        FocusAdorner="{x:Null}"
+                        Focusable="False" />
                 <TextBlock Grid.Column="2"
                            Text="本地 · PDF-only"
                            FontSize="11"

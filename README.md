@@ -1,7 +1,9 @@
 # 页间 InterPage
 
 > 本地 PDF 学习资料知识库 + 可解释知识图谱 + 句子级双向链接。  
-> 当前处于 **M1：PDF 资料库**。
+> 当前处于 **M2：PDF 阅读器**。
+
+![M2 阅读器](docs/screenshots/03-m2-reader.png)
 
 ## 当前完成
 
@@ -28,6 +30,18 @@
 - [x] 点击文档进入详情页，验证 `SetParameter` 与内容导航
 - [x] 扫描进度、失败摘要
 - [x] 2 条扫描编排测试 + 原有基础测试
+
+### M2：PDF 阅读器
+
+- [x] `PDFtoImage` 渲染当前页为 PNG，Avalonia `Image` 显示
+- [x] 上一页/下一页
+- [x] 75%–200% 缩放（渲染固定 144 DPI，显示宽度缩放）
+- [x] PDF 书签/目录提取（PdfPig `TryGetBookmarks`）
+- [x] 页内搜索：按文本块匹配，结果显示页码和上下文
+- [x] 页码指示、加载状态、渲染失败提示
+- [x] 阅读器左侧目录/搜索栏，右侧页面画布
+
+> M2 暂未做正文文本层选择；M3 会在页面图上叠加文本层并做句子锚点。
 
 ## PDF 技术验证结果
 
@@ -120,16 +134,17 @@ dotnet run --project src/InterPage --no-build -- --smoke
 dotnet run --project tools/TestRunner/TestRunner.csproj
 ```
 
-当前 6 条测试：
+当前 7 条测试：
 
 ```text
+PASS DocumentViewModelTests.Load_PagesAndPaging_ShouldWork
 PASS LibraryScanServiceTests.Scan_NewPdf_AddsDocumentAndPersistsPagesAndBlocks
 PASS LibraryScanServiceTests.Scan_UnchangedPdf_SkipsIt
 PASS MainViewModelTests.SetMenuAndContent_ShouldSelectMenuAndClearBackStack
 PASS MainViewModelTests.PushContent_ShouldAllowGoBack
 PASS ViewModelBaseTests.SetParameter_ShouldStoreDocument
 PASS ViewModelBaseTests.PlaceholderPages_ShouldExposeTitles
-passed=6 failed=0
+passed=7 failed=0
 ```
 
 在正常环境可运行 `dotnet test InterPage.sln`。
@@ -150,12 +165,13 @@ PDF 解析、渲染、UI、MVVM、DI 和测试依赖的授权说明见：
 
 Reicon 图标库目前尚未接入 InterPage；当前页面使用的是 Unicode 字符。后续接入图标时会补充 Reicon 的 MIT 声明。
 
-## 下一步（M2）
+## 下一步（M3）
 
-- PDF 页面渲染到 Avalonia
-- 翻页/缩放
-- 目录/页内搜索
-- 文本层显示
+- 页面文本层叠加
+- 句子切分与 Anchor
+- 选中句子高亮
+- 手动建立跨文档句子链接
+- 点击链接跳转并高亮
 
 详细规划见项目根目录的 `InterPage-PLAN.md`。
 - 文档资料库页面
