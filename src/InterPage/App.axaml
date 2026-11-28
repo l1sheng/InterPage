@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:InterPage"
              xmlns:conv="using:InterPage.Converters"
+             xmlns:material="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="InterPage.App"
              RequestedThemeVariant="Light">
     <Application.DataTemplates>
@@ -19,10 +20,12 @@
         <SolidColorBrush x:Key="BorderBrush" Color="#E8EBEF" />
 
         <conv:ByteArrayToBitmapConverter x:Key="ByteArrayToBitmap" />
+        <conv:MenuIconConverter x:Key="MenuIcon" />
     </Application.Resources>
 
     <Application.Styles>
         <FluentTheme />
+        <material:MaterialIconStyles />
 
         <Style Selector="TextBlock.title">
             <Setter Property="FontSize" Value="30" />

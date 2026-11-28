@@ -38,7 +38,8 @@ public class AboutViewModel : ViewModelBase
         ".NET 8 + Avalonia 11",
         "MVVM + Microsoft.Extensions.DependencyInjection",
         "SQLite + Dapper",
-        "PdfPig 文本提取 + PDFtoImage 页面渲染"
+        "PdfPig 文本提取 + PDFtoImage 页面渲染",
+        "Material.Icons.Avalonia 开源图标"
     };
 
     public string LicenseNote => "第三方组件授权说明见 THIRD-PARTY-NOTICES.md。";

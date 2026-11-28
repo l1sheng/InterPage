@@ -17,6 +17,7 @@
         <PackageReference Include="Avalonia.Diagnostics" Version="11.0.10" Condition="'$(Configuration)' == 'Debug'" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />
+        <PackageReference Include="Material.Icons.Avalonia" Version="2.1.0" />
         <ProjectReference Include="..\InterPage.Library\InterPage.Library.csproj" />
     </ItemGroup>
 

@@ -226,7 +226,7 @@ PDF 解析、渲染、UI、MVVM、DI 和测试依赖的授权说明见：
 
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 
-Reicon 图标库目前尚未接入 InterPage；当前页面使用的是 Unicode 字符。后续接入图标时会补充 Reicon 的 MIT 声明。
+图标统一使用开源库 **Material.Icons.Avalonia**（MIT，图标集 Material Design Icons），覆盖导航、返回、翻页、缩放、搜索和空状态。详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 ## 下一步（M6）
 

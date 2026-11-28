@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:InterPage.Library.ViewModels"
+             xmlns:material="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="InterPage.Views.MainView"
              x:DataType="vm:MainViewModel">
     <UserControl.Styles>
@@ -19,6 +20,22 @@
         <Style Selector="ListBox.nav ListBoxItem:selected TextBlock.nav-label">
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="material|MaterialIcon.nav-icon">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="RenderTransform" Value="scale(1)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform"
+                                                   Duration="0:0:0.18"
+                                                   Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.nav ListBoxItem:selected material|MaterialIcon.nav-icon">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="RenderTransform" Value="scale(1.2)" />
         </Style>
     </UserControl.Styles>
 
@@ -47,11 +64,12 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:MenuItem">
                             <Grid ColumnDefinitions="24,*" Margin="12,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Icon}"
-                                           FontSize="15"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           HorizontalAlignment="Left"
-                                           VerticalAlignment="Center" />
+                                <material:MaterialIcon Kind="{Binding Icon, Converter={StaticResource MenuIcon}}"
+                                                      Classes="nav-icon"
+                                                      Width="16"
+                                                      Height="16"
+                                                      HorizontalAlignment="Left"
+                                                      VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1"
                                            Classes="nav-label"
                                            Text="{Binding Name}"
@@ -89,14 +107,14 @@
                 <Button IsVisible="{Binding CanGoBack}"
                         Command="{Binding GoBackCommand}"
                         Classes="ghost"
-                        Content="←"
                         Background="Transparent"
                         BorderThickness="0"
-                        FontSize="20"
                         Padding="8"
                         Margin="0,0,10,0"
                         FocusAdorner="{x:Null}"
-                        Focusable="False" />
+                        Focusable="False">
+                    <material:MaterialIcon Kind="ArrowLeft" Width="18" Height="18" />
+                </Button>
                 <TextBlock Grid.Column="2"
                            Text="本地 · PDF-only"
                            FontSize="11"

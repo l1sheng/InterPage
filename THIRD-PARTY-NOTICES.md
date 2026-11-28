@@ -67,12 +67,20 @@
 
 ## 图标库
 
+### Material.Icons.Avalonia / Material.Icons
+
+- 项目：https://github.com/AvaloniaUtils/Material.Icons.Avalonia
+- 图标集：https://materialdesignicons.com/
+- 许可证：MIT
+- 版本：`Material.Icons.Avalonia 2.1.0`（依赖 `Material.Icons 2.1.0`）
+- 用途：导航、返回、翻页、缩放、搜索等全部图标
+- 说明：图标以 `MaterialIconKind` 枚举和 SVG Path 形式提供，不引入字体图标文件。
+
 ### Reicon
 
 - 项目：https://github.com/dqev/reicon
 - 许可证：MIT
-- 状态：**InterPage 目前尚未使用 Reicon**。M0 占位页使用的是普通 Unicode 字符，不是 Reicon 图标。
-- 后续接入导航、按钮、空状态图标时，应在本文件中补充 Reicon 的 MIT 授权文本，并在 `Styles/Icons.axaml` 或图标资源目录中保留来源说明。
+- 状态：InterPage 当前未使用 Reicon；图标统一使用 Material.Icons.Avalonia。
 
 ## 备注
 

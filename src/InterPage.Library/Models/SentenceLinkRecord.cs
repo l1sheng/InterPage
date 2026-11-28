@@ -41,7 +41,7 @@ public class SentenceLinkView
 
     public string Note { get; set; } = string.Empty;
 
-    public string DisplayText => $"{RelationType} → {ToDocumentTitle} · 第 {ToPageNumber} 页";
+    public string DisplayText => $"{RelationType} · {ToDocumentTitle} · 第 {ToPageNumber} 页";
 }
 
 public class SentenceSearchResult
