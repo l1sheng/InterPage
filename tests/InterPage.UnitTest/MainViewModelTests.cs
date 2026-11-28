@@ -1,0 +1,43 @@
+using InterPage.Library.Services;
+using InterPage.Library.ViewModels;
+using Xunit;
+
+namespace InterPage.UnitTest;
+
+public class MainViewModelTests
+{
+    [Fact]
+    public void SetMenuAndContent_ShouldSelectMenuAndClearBackStack()
+    {
+        var main = new MainViewModel();
+        var library = new LibraryViewModel();
+        var settings = new SettingsViewModel();
+
+        main.SetMenuAndContent(MenuNavigationConstant.Library, library);
+        main.PushContent(settings);
+        main.GoBack();
+
+        Assert.Equal("Library", main.SelectedMenuItem.Key);
+        Assert.Same(library, main.CurrentContent);
+        Assert.False(main.CanGoBack);
+    }
+
+    [Fact]
+    public void PushContent_ShouldAllowGoBack()
+    {
+        var main = new MainViewModel();
+        var library = new LibraryViewModel();
+        var document = new DocumentViewModel();
+
+        main.SetMenuAndContent(MenuNavigationConstant.Library, library);
+        main.PushContent(document);
+
+        Assert.True(main.CanGoBack);
+        Assert.Same(document, main.CurrentContent);
+
+        main.GoBack();
+
+        Assert.Same(library, main.CurrentContent);
+        Assert.False(main.CanGoBack);
+    }
+}

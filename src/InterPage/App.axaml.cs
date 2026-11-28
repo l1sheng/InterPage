@@ -1,0 +1,87 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media.Imaging;
+using InterPage.Library.Services;
+using InterPage.Views;
+
+namespace InterPage;
+
+public partial class App : Application
+{
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var locator = new ServiceLocator();
+            locator.Initialize();
+
+            desktop.MainWindow = new MainWindow
+            {
+                DataContext = locator.MainWindowViewModel
+            };
+
+            locator.RootNavigationService.NavigateTo(RootNavigationConstant.Main);
+            locator.MenuNavigationService.NavigateTo(MenuNavigationConstant.Library);
+
+            if (Environment.GetCommandLineArgs().Contains("--smoke"))
+            {
+                RunSmoke(locator, desktop);
+            }
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private async void RunSmoke(ServiceLocator locator,
+        IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        await Task.Delay(800);
+
+        var outputDirectory = Path.Combine(AppContext.BaseDirectory, "smoke");
+        Directory.CreateDirectory(outputDirectory);
+
+        var pages = new[]
+        {
+            MenuNavigationConstant.Document,
+            MenuNavigationConstant.Graph,
+            MenuNavigationConstant.Search,
+            MenuNavigationConstant.Settings,
+            MenuNavigationConstant.Library
+        };
+
+        for (var i = 0; i < pages.Length; i++)
+        {
+            locator.MenuNavigationService.NavigateTo(pages[i]);
+            await Task.Delay(350);
+            var title = locator.MainViewModel.CurrentContent?.PageTitle ?? "(null)";
+            Capture(desktop, Path.Combine(outputDirectory, $"{i + 1:00}-{pages[i]}.png"));
+            Console.WriteLine($"smoke page {i + 1}: {pages[i]} -> {title}");
+        }
+
+        desktop.Shutdown();
+    }
+
+    private static void Capture(IClassicDesktopStyleApplicationLifetime desktop, string path)
+    {
+        var window = desktop.MainWindow;
+        if (window is null || window.Bounds.Width < 1 || window.Bounds.Height < 1)
+        {
+            return;
+        }
+
+        var size = new PixelSize((int)window.Bounds.Width, (int)window.Bounds.Height);
+        using var bitmap = new RenderTargetBitmap(size, new Vector(96, 96));
+        bitmap.Render(window);
+        bitmap.Save(path);
+    }
+}

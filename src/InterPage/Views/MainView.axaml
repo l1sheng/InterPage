@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:InterPage.Library.ViewModels"
+             x:Class="InterPage.Views.MainView"
+             x:DataType="vm:MainViewModel">
+    <UserControl.Styles>
+        <Style Selector="ListBox.nav ListBoxItem">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="MinHeight" Value="44" />
+        </Style>
+        <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#ECEEF1" />
+        </Style>
+        <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#EAECEE" />
+        </Style>
+        <Style Selector="ListBox.nav ListBoxItem:selected TextBlock.nav-label">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="220,*" Background="{DynamicResource PageBackgroundBrush}">
+        <Border Background="{DynamicResource SidebarBrush}" Padding="20,24">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="页间"
+                               FontSize="22"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="InterPage"
+                               FontSize="11"
+                               LetterSpacing="1.5"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+
+                <ListBox Grid.Row="1"
+                         Classes="nav"
+                         Margin="0,26,0,0"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ItemsSource="{Binding MenuItems}"
+                         SelectedItem="{Binding SelectedMenuItem, Mode=TwoWay}"
+                         SelectionChanged="OnMenuSelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MenuItem">
+                            <Grid ColumnDefinitions="24,*" Margin="12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Icon}"
+                                           FontSize="15"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1"
+                                           Classes="nav-label"
+                                           Text="{Binding Name}"
+                                           FontSize="14"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Margin="8,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Border Grid.Row="2"
+                        Background="{DynamicResource SurfaceBrush}"
+                        CornerRadius="16"
+                        Padding="12"
+                        BoxShadow="0 6 18 0 #08000000">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="M0 骨架"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="导航 / DI / ViewLocator 已就位"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" RowDefinitions="64,*">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="28,0" VerticalAlignment="Center">
+                <Button IsVisible="{Binding CanGoBack}"
+                        Command="{Binding GoBackCommand}"
+                        Content="←"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        FontSize="20"
+                        Padding="8"
+                        Margin="0,0,10,0" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding PageTitle}"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2"
+                           Text="本地 · PDF-only"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center" />
+            </Grid>
+
+            <ContentControl Grid.Row="1"
+                            Content="{Binding CurrentContent}"
+                            Margin="28,20,28,28" />
+        </Grid>
+    </Grid>
+</UserControl>

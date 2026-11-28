@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:InterPage.Library.ViewModels"
+             x:Class="InterPage.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel">
+    <ScrollViewer>
+        <StackPanel Spacing="18" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="资料库" Classes="title" />
+            <TextBlock Text="{Binding Description}" Classes="subtitle" />
+            <Border Classes="card" Padding="26">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="M0 占位页" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="{Binding Milestone}" Classes="subtitle" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,41 @@
+# .NET / Avalonia
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+publish/
+*.user
+*.suo
+*.userosscache
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.iml
+
+# 测试
+TestResults/
+coverage/
+*.trx
+
+# 本地数据/缓存
+.data/
+.data-smoke/
+.cache/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# 打包
+*.zip
+
+# 文档
+docs/
+
+# 系统
+Thumbs.db
+Desktop.ini
+.DS_Store
