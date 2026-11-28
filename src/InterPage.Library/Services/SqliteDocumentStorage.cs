@@ -55,9 +55,52 @@ public class SqliteDocumentStorage : IDocumentStorage
         return rows.AsList();
     }
 
+    public async Task<IReadOnlyList<SentenceRecord>> GetSentencesAsync(int documentId, int pageNumber)
+    {
+        using var connection = _database.CreateConnection();
+        var rows = await connection.QueryAsync<SentenceRecord>(
+            "select * from sentences where document_id = @documentId and page_number = @pageNumber order by sentence_order",
+            new { documentId, pageNumber });
+        return rows.AsList();
+    }
+
+    public async Task<SentenceRecord> GetSentenceByIdAsync(int sentenceId)
+    {
+        using var connection = _database.CreateConnection();
+        return await connection.QuerySingleOrDefaultAsync<SentenceRecord>(
+            "select * from sentences where id = @sentenceId", new { sentenceId });
+    }
+
+    public async Task<IReadOnlyList<SentenceSearchResult>> SearchSentencesAsync(
+        string keyword, int limit = 20)
+    {
+        using var connection = _database.CreateConnection();
+        var pattern = $"%{keyword.Trim()}%";
+        var rows = await connection.QueryAsync<SentenceSearchResult>("""
+            select s.id, s.document_id, d.title as document_title,
+                   s.page_number, s.text
+            from sentences s
+            join documents d on d.id = s.document_id
+            where s.text like @pattern
+            order by d.title, s.page_number, s.sentence_order
+            limit @limit
+            """, new { pattern, limit });
+        return rows.AsList();
+    }
+
+    public async Task<bool> HasSentencesAsync(int documentId)
+    {
+        using var connection = _database.CreateConnection();
+        var count = await connection.ExecuteScalarAsync<long>(
+            "select count(*) from sentences where document_id = @documentId",
+            new { documentId });
+        return count > 0;
+    }
+
     public async Task<int> UpsertAsync(DocumentRecord document,
         IReadOnlyList<DocumentPageRecord> pages,
         IReadOnlyList<DocumentBlockRecord> blocks,
+        IReadOnlyList<SentenceRecord> sentences,
         CancellationToken cancellationToken = default)
     {
         using var connection = _database.CreateConnection();
@@ -104,6 +147,14 @@ public class SqliteDocumentStorage : IDocumentStorage
                 documentId
             }, transaction);
 
+            await connection.ExecuteAsync("""
+                delete from sentence_links
+                where from_sentence_id in (select id from sentences where document_id = @documentId)
+                   or to_sentence_id in (select id from sentences where document_id = @documentId)
+                """, new { documentId }, transaction);
+            await connection.ExecuteAsync(
+                "delete from sentences where document_id = @documentId",
+                new { documentId }, transaction);
             await connection.ExecuteAsync(
                 "delete from document_blocks where document_id = @documentId",
                 new { documentId }, transaction);
@@ -128,6 +179,7 @@ public class SqliteDocumentStorage : IDocumentStorage
             pageIds[page.PageNumber] = page.Id;
         }
 
+        var blockIds = new Dictionary<(int PageNumber, int BlockOrder), int>();
         foreach (var block in blocks)
         {
             block.DocumentId = documentId;
@@ -136,12 +188,32 @@ public class SqliteDocumentStorage : IDocumentStorage
                 block.PageId = pageId;
             }
 
-            await connection.ExecuteAsync("""
+            block.Id = (int)await connection.ExecuteScalarAsync<long>("""
                 insert into document_blocks
                     (document_id, page_id, page_number, block_order, text, x, y, width, height)
                 values
-                    (@DocumentId, @PageId, @PageNumber, @BlockOrder, @Text, @X, @Y, @Width, @Height)
+                    (@DocumentId, @PageId, @PageNumber, @BlockOrder, @Text, @X, @Y, @Width, @Height);
+                select last_insert_rowid();
                 """, block, transaction);
+            blockIds[(block.PageNumber, block.BlockOrder)] = block.Id;
+        }
+
+        foreach (var sentence in sentences)
+        {
+            sentence.DocumentId = documentId;
+            if (blockIds.TryGetValue((sentence.PageNumber, sentence.BlockOrder), out var blockId))
+            {
+                sentence.BlockId = blockId;
+            }
+
+            await connection.ExecuteAsync("""
+                insert into sentences
+                    (document_id, page_number, block_id, block_order, sentence_order,
+                     text, start_offset, end_offset, text_hash)
+                values
+                    (@DocumentId, @PageNumber, @BlockId, @BlockOrder, @SentenceOrder,
+                     @Text, @StartOffset, @EndOffset, @TextHash)
+                """, sentence, transaction);
         }
 
         await transaction.CommitAsync(cancellationToken);

@@ -50,9 +50,40 @@ public class SqliteDatabase : IDatabase
             foreign key (page_id) references document_pages (id) on delete cascade
         );
 
+        create table if not exists sentences (
+            id integer primary key autoincrement,
+            document_id integer not null,
+            page_number integer not null,
+            block_id integer not null,
+            block_order integer not null default 0,
+            sentence_order integer not null default 0,
+            text text not null,
+            start_offset integer not null default 0,
+            end_offset integer not null default 0,
+            text_hash text not null default '',
+            foreign key (document_id) references documents (id) on delete cascade,
+            foreign key (block_id) references document_blocks (id) on delete cascade
+        );
+
+        create table if not exists sentence_links (
+            id integer primary key autoincrement,
+            from_sentence_id integer not null,
+            to_sentence_id integer not null,
+            relation_type text not null,
+            note text,
+            is_manual integer not null default 1,
+            created_at text not null,
+            foreign key (from_sentence_id) references sentences (id) on delete cascade,
+            foreign key (to_sentence_id) references sentences (id) on delete cascade
+        );
+
         create index if not exists ix_documents_hash on documents (file_hash);
         create index if not exists ix_pages_document on document_pages (document_id, page_number);
         create index if not exists ix_blocks_document_page on document_blocks (document_id, page_number);
+        create index if not exists ix_sentences_document_page on sentences (document_id, page_number);
+        create index if not exists ix_sentences_block on sentences (block_id);
+        create index if not exists ix_sentence_links_from on sentence_links (from_sentence_id);
+        create index if not exists ix_sentence_links_to on sentence_links (to_sentence_id);
         """;
 
     static SqliteDatabase()

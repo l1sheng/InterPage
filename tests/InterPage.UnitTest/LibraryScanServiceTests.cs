@@ -51,6 +51,7 @@ public class LibraryScanServiceTests
                 Arg.Is<DocumentRecord>(document => document.Title == "Sample"),
                 Arg.Is<System.Collections.Generic.IReadOnlyList<DocumentPageRecord>>(pages => pages.Count == 1),
                 Arg.Is<System.Collections.Generic.IReadOnlyList<DocumentBlockRecord>>(blocks => blocks.Count == 1),
+                Arg.Any<System.Collections.Generic.IReadOnlyList<SentenceRecord>>(),
                 Arg.Any<CancellationToken>());
         }
         finally
@@ -72,6 +73,7 @@ public class LibraryScanServiceTests
 
         storage.GetByPathAsync(Arg.Any<string>())
             .Returns(new DocumentRecord { FileHash = "hash-1" });
+        storage.HasSentencesAsync(Arg.Any<int>()).Returns(true);
         hash.ComputeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult("hash-1"));
 
@@ -83,7 +85,7 @@ public class LibraryScanServiceTests
             Assert.Equal(1, summary.Skipped);
             Assert.Equal(0, summary.Added);
             await reader.DidNotReceiveWithAnyArgs().ReadAsync(default, default);
-            await storage.DidNotReceiveWithAnyArgs().UpsertAsync(default, default, default, default);
+            await storage.DidNotReceiveWithAnyArgs().UpsertAsync(default, default, default, default, default);
         }
         finally
         {

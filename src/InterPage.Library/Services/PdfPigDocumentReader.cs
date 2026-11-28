@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
+using InterPage.Library.Helpers;
 using InterPage.Library.Models;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
@@ -25,6 +28,8 @@ public class PdfPigDocumentReader : IPdfDocumentReader
 
         var pages = new List<DocumentPageRecord>();
         var blocks = new List<DocumentBlockRecord>();
+        var sentences = new List<SentenceRecord>();
+        var sentenceOrder = 0;
 
         using var document = PdfDocument.Open(filePath);
         var title = string.IsNullOrWhiteSpace(document.Information?.Title)
@@ -73,6 +78,21 @@ public class PdfPigDocumentReader : IPdfDocumentReader
                     Width = Math.Max(0, right - left),
                     Height = Math.Max(0, top - bottom)
                 });
+
+                foreach (var segment in SentenceSplitter.Split(text))
+                {
+                    sentences.Add(new SentenceRecord
+                    {
+                        PageNumber = page.Number,
+                        BlockOrder = order - 1,
+                        SentenceOrder = sentenceOrder++,
+                        Text = segment.Text,
+                        StartOffset = segment.Start,
+                        EndOffset = segment.End,
+                        TextHash = Convert.ToHexString(
+                            SHA256.HashData(Encoding.UTF8.GetBytes(segment.Text)))
+                    });
+                }
             }
         }
 
@@ -81,6 +101,7 @@ public class PdfPigDocumentReader : IPdfDocumentReader
             Title = title,
             Pages = pages,
             Blocks = blocks,
+            Sentences = sentences,
             IsScanned = pages.Count > 0 && pages.All(page => page.IsScanned)
         });
     }
@@ -162,6 +183,11 @@ public class PdfPigDocumentReader : IPdfDocumentReader
             {
                 builder.Append(' ');
             }
+            else if (builder.Length > 0 && IsCjk(previous) &&
+                     !IsCjk(current[0]) && !IsPunctuation(current[0]))
+            {
+                builder.Append(' ');
+            }
 
             builder.Append(current);
             previous = current[^1];
@@ -172,4 +198,7 @@ public class PdfPigDocumentReader : IPdfDocumentReader
 
     private static bool IsCjk(char value) =>
         value is >= '\u4e00' and <= '\u9fff';
+
+    private static bool IsPunctuation(char value) =>
+        "。！？；：、，．,.!?;:()（）【】《》".Contains(value);
 }

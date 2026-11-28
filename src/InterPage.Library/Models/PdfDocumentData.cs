@@ -13,5 +13,7 @@ public class PdfDocumentData
 
     public IReadOnlyList<DocumentBlockRecord> Blocks { get; set; } = new List<DocumentBlockRecord>();
 
+    public IReadOnlyList<SentenceRecord> Sentences { get; set; } = new List<SentenceRecord>();
+
     public bool IsScanned { get; set; }
 }

@@ -17,10 +17,28 @@ public interface IDocumentStorage
 
     Task<IReadOnlyList<DocumentBlockRecord>> GetBlocksAsync(int documentId);
 
+    Task<IReadOnlyList<SentenceRecord>> GetSentencesAsync(int documentId, int pageNumber);
+
+    Task<SentenceRecord> GetSentenceByIdAsync(int sentenceId);
+
+    Task<IReadOnlyList<SentenceSearchResult>> SearchSentencesAsync(string keyword, int limit = 20);
+
+    Task<bool> HasSentencesAsync(int documentId);
+
     Task<int> UpsertAsync(DocumentRecord document,
         IReadOnlyList<DocumentPageRecord> pages,
         IReadOnlyList<DocumentBlockRecord> blocks,
+        IReadOnlyList<SentenceRecord> sentences,
         CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(int id);
+}
+
+public interface ISentenceLinkStorage
+{
+    Task<int> AddAsync(SentenceLinkRecord link, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<SentenceLinkView>> GetForDocumentAsync(int documentId);
 
     Task DeleteAsync(int id);
 }

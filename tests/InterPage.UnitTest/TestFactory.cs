@@ -21,6 +21,8 @@ internal static class TestFactory
         return new DocumentViewModel(
             Substitute.For<IDocumentStorage>(),
             Substitute.For<IPdfPageRenderer>(),
-            Substitute.For<IPdfDocumentReader>());
+            Substitute.For<IPdfDocumentReader>(),
+            Substitute.For<ISentenceLinkStorage>(),
+            Substitute.For<IContentNavigationService>());
     }
 }

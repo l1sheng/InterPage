@@ -1,9 +1,9 @@
 # 页间 InterPage
 
 > 本地 PDF 学习资料知识库 + 可解释知识图谱 + 句子级双向链接。  
-> 当前处于 **M2：PDF 阅读器**。
+> 当前处于 **M3：句子锚点与跨文档关联**。
 
-![M2 阅读器](docs/screenshots/03-m2-reader.png)
+![M3 句子锚点](docs/screenshots/04-m3-sentence.png)
 
 ## 当前完成
 
@@ -41,7 +41,21 @@
 - [x] 页码指示、加载状态、渲染失败提示
 - [x] 阅读器左侧目录/搜索栏，右侧页面画布
 
-> M2 暂未做正文文本层选择；M3 会在页面图上叠加文本层并做句子锚点。
+> M2 页面渲染为图片；M3 已在右侧增加句子文本层，并在页面图上高亮选中句子所属的文本块。
+
+### M3：句子锚点与跨文档关联
+
+- [x] `SentenceSplitter` 按中英文终止符号分句
+- [x] 句子落库：`sentences` 表保存 block、页码、字符偏移、文本哈希
+- [x] 阅读器右侧显示当前页句子列表
+- [x] 选中句子后在页面图上高亮对应文本块
+- [x] 建立关联：源句子 → 搜索目标句子 → 选择关系 → 保存
+- [x] 关系类型：解释 / 前置 / 例子 / 对比 / 引用
+- [x] `sentence_links` 表保存跨文档句子链接
+- [x] 文档页显示已有关联，点击关联跳转到目标文档/页/句子
+- [x] 4 条 M3 测试：分句、关联保存、页码/分页、链接跳转
+
+> 当前“文本层”是“句子列表 + 文本块高亮”，不是浏览器式逐字选择；这是本地 PDF 坐标与文本层对齐后的折中实现。
 
 ## PDF 技术验证结果
 
@@ -68,7 +82,7 @@ render: page-1.png (2479x3508)
 
 中文文字可以正常提取和渲染。Spike 生成的 PDF 内嵌中文字体，约 12MB，仅用于验证，不提交。
 
-## M1 数据设计
+## 数据设计
 
 ```text
 documents
@@ -81,7 +95,18 @@ document_pages
 document_blocks
   id, document_id, page_id, page_number, block_order,
   text, x, y, width, height
+
+sentences
+  id, document_id, page_number, block_id, block_order,
+  sentence_order, text, start_offset, end_offset, text_hash
+
+sentence_links
+  id, from_sentence_id, to_sentence_id, relation_type, note,
+  is_manual, created_at
 ```
+
+`SentenceRecord` 同时充当句子锚点：`document_id + page_number + block_id + offsets + text_hash`。  
+`text_hash` 使用 SHA-256，后续可用于文本变化后的锚点恢复。
 
 服务分层：
 
@@ -134,17 +159,21 @@ dotnet run --project src/InterPage --no-build -- --smoke
 dotnet run --project tools/TestRunner/TestRunner.csproj
 ```
 
-当前 7 条测试：
+当前 11 条测试：
 
 ```text
+PASS DocumentViewModelTests.OpenLink_ShouldNavigateToTargetPageAndSentence
 PASS DocumentViewModelTests.Load_PagesAndPaging_ShouldWork
 PASS LibraryScanServiceTests.Scan_NewPdf_AddsDocumentAndPersistsPagesAndBlocks
 PASS LibraryScanServiceTests.Scan_UnchangedPdf_SkipsIt
+PASS LinkEditorViewModelTests.SearchAndSave_ShouldCreateManualLink
 PASS MainViewModelTests.SetMenuAndContent_ShouldSelectMenuAndClearBackStack
 PASS MainViewModelTests.PushContent_ShouldAllowGoBack
+PASS SentenceSplitterTests.Split_ShouldKeepPunctuationAndOffsets
+PASS SentenceSplitterTests.Split_EmptyOrWhitespace_ShouldReturnNothing
 PASS ViewModelBaseTests.SetParameter_ShouldStoreDocument
 PASS ViewModelBaseTests.PlaceholderPages_ShouldExposeTitles
-passed=7 failed=0
+passed=11 failed=0
 ```
 
 在正常环境可运行 `dotnet test InterPage.sln`。
@@ -165,13 +194,12 @@ PDF 解析、渲染、UI、MVVM、DI 和测试依赖的授权说明见：
 
 Reicon 图标库目前尚未接入 InterPage；当前页面使用的是 Unicode 字符。后续接入图标时会补充 Reicon 的 MIT 声明。
 
-## 下一步（M3）
+## 下一步（M4）
 
-- 页面文本层叠加
-- 句子切分与 Anchor
-- 选中句子高亮
-- 手动建立跨文档句子链接
-- 点击链接跳转并高亮
+- 章节树
+- 关键词节点
+- 文档/知识点共享关键词边
+- 图谱布局与节点跳转
 
 详细规划见项目根目录的 `InterPage-PLAN.md`。
 - 文档资料库页面

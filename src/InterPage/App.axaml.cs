@@ -62,9 +62,44 @@ public partial class App : Application
             if (first is not null)
             {
                 locator.LibraryViewModel.OpenDocumentCommand.Execute(first);
-                await Task.Delay(350);
+                await Task.Delay(500);
+
+                var document = locator.DocumentViewModel;
+                document.SelectedSentence = document.CurrentSentences.FirstOrDefault();
+                await Task.Delay(200);
                 Capture(desktop, Path.Combine(outputDirectory, "00-Document-detail.png"));
-                Console.WriteLine($"smoke document: {locator.DocumentViewModel.PageTitle}");
+                Console.WriteLine($"smoke document: {document.PageTitle}, sentences={document.CurrentSentences.Count}");
+
+                if (document.SelectedSentence is not null)
+                {
+                    document.CreateLinkCommand.Execute(null);
+                    await Task.Delay(300);
+                    Capture(desktop, Path.Combine(outputDirectory, "01-LinkEditor.png"));
+
+                    var editor = locator.LinkEditorViewModel;
+                    editor.SearchText = "PDF";
+                    await editor.SearchCommand.ExecuteAsync(null);
+                    await Task.Delay(200);
+                    Capture(desktop, Path.Combine(outputDirectory, "02-LinkEditor-results.png"));
+
+                    var target = editor.SearchResults.FirstOrDefault(item =>
+                        item.Id != document.SelectedSentence.Id);
+                    if (target is not null)
+                    {
+                        editor.SelectedTarget = target;
+                        editor.SelectedRelationType = "解释";
+                        await editor.SaveCommand.ExecuteAsync(null);
+                        await Task.Delay(400);
+                        Capture(desktop, Path.Combine(outputDirectory, "03-Links.png"));
+                        Console.WriteLine($"smoke links: {document.Links.Count}");
+                    }
+                    else
+                    {
+                        locator.ContentNavigationService.GoBack();
+                        await Task.Delay(200);
+                    }
+                }
+
                 locator.MainViewModel.GoBack();
             }
         }

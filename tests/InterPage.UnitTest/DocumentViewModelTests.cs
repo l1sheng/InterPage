@@ -12,17 +12,70 @@ namespace InterPage.UnitTest;
 public class DocumentViewModelTests
 {
     [Fact]
+    public async Task OpenLink_ShouldNavigateToTargetPageAndSentence()
+    {
+        var storage = Substitute.For<IDocumentStorage>();
+        var renderer = Substitute.For<IPdfPageRenderer>();
+        var reader = Substitute.For<IPdfDocumentReader>();
+        var links = Substitute.For<ISentenceLinkStorage>();
+        var navigation = Substitute.For<IContentNavigationService>();
+
+        storage.GetPagesAsync(7).Returns(new[]
+        {
+            new DocumentPageRecord { PageNumber = 1, Width = 595, Height = 842 }
+        });
+        storage.GetBlocksAsync(7).Returns(Array.Empty<DocumentBlockRecord>());
+        storage.GetSentencesAsync(7, 1).Returns(Array.Empty<SentenceRecord>());
+        storage.GetByIdAsync(8).Returns(new DocumentRecord
+        {
+            Id = 8,
+            Title = "目标",
+            FilePath = "/tmp/target.pdf"
+        });
+        links.GetForDocumentAsync(7).Returns(Array.Empty<SentenceLinkView>());
+        renderer.RenderPageAsync(Arg.Any<string>(), Arg.Any<int>(),
+                Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new byte[] { 1 }));
+        reader.ReadOutlineAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
+                Array.Empty<PdfOutlineItem>()));
+
+        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation);
+        vm.SetParameter(new DocumentRecord { Id = 7, Title = "源", FilePath = "/tmp/source.pdf" });
+        await vm.LoadAsync();
+
+        await vm.OpenLinkCommand.ExecuteAsync(new SentenceLinkView
+        {
+            ToDocumentId = 8,
+            ToPageNumber = 3,
+            ToSentenceId = 42
+        });
+
+        navigation.Received(1).NavigateTo(
+            ContentNavigationConstant.Document,
+            Arg.Is<DocumentOpenRequest>(request =>
+                request.Document.Id == 8 &&
+                request.PageNumber == 3 &&
+                request.SentenceId == 42));
+    }
+
+    [Fact]
     public async Task Load_PagesAndPaging_ShouldWork()
     {
         var storage = Substitute.For<IDocumentStorage>();
         var renderer = Substitute.For<IPdfPageRenderer>();
         var reader = Substitute.For<IPdfDocumentReader>();
+        var links = Substitute.For<ISentenceLinkStorage>();
+        var navigation = Substitute.For<IContentNavigationService>();
 
         storage.GetPagesAsync(7).Returns(new[]
         {
             new DocumentPageRecord { PageNumber = 1, Width = 595, Height = 842 },
             new DocumentPageRecord { PageNumber = 2, Width = 595, Height = 842 }
         });
+        storage.GetBlocksAsync(7).Returns(Array.Empty<DocumentBlockRecord>());
+        storage.GetSentencesAsync(7, Arg.Any<int>()).Returns(Array.Empty<SentenceRecord>());
+        links.GetForDocumentAsync(7).Returns(Array.Empty<SentenceLinkView>());
         renderer.RenderPageAsync(Arg.Any<string>(), Arg.Any<int>(),
                 Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new byte[] { 1, 2, 3 }));
@@ -30,7 +83,7 @@ public class DocumentViewModelTests
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader);
+        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation);
         vm.SetParameter(new DocumentRecord
         {
             Id = 7,

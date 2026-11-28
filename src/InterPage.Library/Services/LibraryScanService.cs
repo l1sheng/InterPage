@@ -89,7 +89,8 @@ public class LibraryScanService : ILibraryScanService
         var hash = await _hashService.ComputeAsync(file, cancellationToken);
         var existing = await _documentStorage.GetByPathAsync(file);
 
-        if (existing is not null && existing.FileHash == hash)
+        if (existing is not null && existing.FileHash == hash &&
+            await _documentStorage.HasSentencesAsync(existing.Id))
         {
             summary.Skipped++;
             return;
@@ -111,7 +112,7 @@ public class LibraryScanService : ILibraryScanService
         document.LastModified = info.LastWriteTime;
         document.IsScanned = data.IsScanned;
 
-        await _documentStorage.UpsertAsync(document, data.Pages, data.Blocks, cancellationToken);
+        await _documentStorage.UpsertAsync(document, data.Pages, data.Blocks, data.Sentences, cancellationToken);
 
         if (existing is null)
         {

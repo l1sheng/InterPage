@@ -18,6 +18,7 @@ public static class ContentNavigationConstant
 {
     public const string Document = "Document";
     public const string Graph = "Graph";
+    public const string LinkEditor = "LinkEditor";
 }
 
 public interface IRootNavigationService

@@ -24,6 +24,7 @@ public class ServiceLocator
     public GraphViewModel GraphViewModel => _provider.GetRequiredService<GraphViewModel>();
     public SearchViewModel SearchViewModel => _provider.GetRequiredService<SearchViewModel>();
     public SettingsViewModel SettingsViewModel => _provider.GetRequiredService<SettingsViewModel>();
+    public LinkEditorViewModel LinkEditorViewModel => _provider.GetRequiredService<LinkEditorViewModel>();
 
     public IRootNavigationService RootNavigationService => _provider.GetRequiredService<IRootNavigationService>();
     public IMenuNavigationService MenuNavigationService => _provider.GetRequiredService<IMenuNavigationService>();
@@ -42,9 +43,11 @@ public class ServiceLocator
         services.AddSingleton<GraphViewModel>();
         services.AddSingleton<SearchViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<LinkEditorViewModel>();
 
         services.AddSingleton<IDatabase, SqliteDatabase>();
         services.AddSingleton<IDocumentStorage, SqliteDocumentStorage>();
+        services.AddSingleton<ISentenceLinkStorage, SqliteSentenceLinkStorage>();
         services.AddSingleton<IPdfDocumentReader, PdfPigDocumentReader>();
         services.AddSingleton<IPdfPageRenderer, PdfPageRenderer>();
         services.AddSingleton<IFileHashService, Sha256FileHashService>();
