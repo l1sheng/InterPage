@@ -18,8 +18,6 @@ public class MenuNavigationService : IMenuNavigationService
             MenuNavigationConstant.Search => locator.SearchViewModel,
             MenuNavigationConstant.Statistics => locator.StatisticsViewModel,
             MenuNavigationConstant.Settings => locator.SettingsViewModel,
-            MenuNavigationConstant.Help => locator.HelpViewModel,
-            MenuNavigationConstant.About => locator.AboutViewModel,
             _ => throw new ArgumentException($"未知菜单：{pageKey}")
         };
 

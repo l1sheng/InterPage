@@ -25,6 +25,9 @@ public interface IDocumentStorage
 
     Task<bool> HasSentencesAsync(int documentId);
 
+    Task<SentenceRecord> AddAnchorAsync(SentenceRecord anchor,
+        CancellationToken cancellationToken = default);
+
     Task<int> UpsertAsync(DocumentRecord document,
         IReadOnlyList<DocumentPageRecord> pages,
         IReadOnlyList<DocumentBlockRecord> blocks,
@@ -48,6 +51,10 @@ public interface IPdfDocumentReader
     Task<PdfDocumentData> ReadAsync(string filePath, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<PdfOutlineItem>> ReadOutlineAsync(string filePath,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<PdfTextCharacter>> ReadPageCharactersAsync(string filePath,
+        int pageNumber,
         CancellationToken cancellationToken = default);
 }
 

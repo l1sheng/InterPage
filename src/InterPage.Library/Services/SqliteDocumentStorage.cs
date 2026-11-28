@@ -97,6 +97,22 @@ public class SqliteDocumentStorage : IDocumentStorage
         return count > 0;
     }
 
+    public async Task<SentenceRecord> AddAnchorAsync(SentenceRecord anchor,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = _database.CreateConnection();
+        anchor.Id = (int)await connection.ExecuteScalarAsync<long>("""
+            insert into sentences
+                (document_id, page_number, block_id, block_order, sentence_order,
+                 text, start_offset, end_offset, text_hash)
+            values
+                (@DocumentId, @PageNumber, @BlockId, @BlockOrder, @SentenceOrder,
+                 @Text, @StartOffset, @EndOffset, @TextHash);
+            select last_insert_rowid();
+            """, anchor);
+        return anchor;
+    }
+
     public async Task<int> UpsertAsync(DocumentRecord document,
         IReadOnlyList<DocumentPageRecord> pages,
         IReadOnlyList<DocumentBlockRecord> blocks,

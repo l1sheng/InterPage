@@ -14,6 +14,12 @@ public partial class MainView : UserControl
     {
         if (sender is ListBox { SelectedItem: InterPage.Library.ViewModels.MenuItem item })
         {
+            var main = ServiceLocator.Current.MainViewModel;
+            if (main.SelectedMenuItem?.Key == main.CurrentMenuKey)
+            {
+                return;
+            }
+
             ServiceLocator.Current.MenuNavigationService.NavigateTo(item.Key);
         }
     }

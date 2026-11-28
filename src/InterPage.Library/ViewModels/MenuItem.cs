@@ -17,8 +17,6 @@ public class MenuItem
         new() { Key = "Graph", Name = "图谱", Icon = "GraphBox" },
         new() { Key = "Search", Name = "搜索", Icon = "Magnify" },
         new() { Key = "Statistics", Name = "统计", Icon = "ChartBar" },
-        new() { Key = "Settings", Name = "设置", Icon = "Cog" },
-        new() { Key = "Help", Name = "帮助", Icon = "HelpCircle" },
-        new() { Key = "About", Name = "关于", Icon = "Information" }
+        new() { Key = "Settings", Name = "设置", Icon = "Cog" }
     };
 }

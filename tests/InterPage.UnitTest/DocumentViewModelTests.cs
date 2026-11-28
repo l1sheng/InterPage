@@ -60,6 +60,130 @@ public class DocumentViewModelTests
     }
 
     [Fact]
+    public async Task SelectSentenceAt_ShouldSelectSentenceFromPageArea()
+    {
+        var storage = Substitute.For<IDocumentStorage>();
+        var renderer = Substitute.For<IPdfPageRenderer>();
+        var reader = Substitute.For<IPdfDocumentReader>();
+        var links = Substitute.For<ISentenceLinkStorage>();
+        var navigation = Substitute.For<IContentNavigationService>();
+
+        storage.GetPagesAsync(7).Returns(new[]
+        {
+            new DocumentPageRecord { PageNumber = 1, Width = 595, Height = 842 }
+        });
+        storage.GetBlocksAsync(7).Returns(new[]
+        {
+            new DocumentBlockRecord
+            {
+                Id = 1,
+                PageNumber = 1,
+                BlockOrder = 0,
+                Text = "ABCDEFGHIJ",
+                X = 50,
+                Y = 700,
+                Width = 400,
+                Height = 20
+            }
+        });
+        storage.GetSentencesAsync(7, 1).Returns(new[]
+        {
+            new SentenceRecord
+            {
+                Id = 10,
+                DocumentId = 7,
+                PageNumber = 1,
+                BlockId = 1,
+                BlockOrder = 0,
+                StartOffset = 0,
+                EndOffset = 10,
+                Text = "ABCDEFGHIJ"
+            }
+        });
+        links.GetForDocumentAsync(7).Returns(Array.Empty<SentenceLinkView>());
+        renderer.RenderPageAsync(Arg.Any<string>(), Arg.Any<int>(),
+                Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new byte[] { 1 }));
+        reader.ReadOutlineAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
+                Array.Empty<PdfOutlineItem>()));
+
+        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation);
+        vm.SetParameter(new DocumentRecord
+        {
+            Id = 7,
+            Title = "Selectable",
+            FilePath = "/tmp/selectable.pdf"
+        });
+        await vm.LoadAsync();
+
+        var area = Assert.Single(vm.SentenceAreas);
+        Assert.True(vm.SelectSentenceAt(area.X + 2, area.Y + 2));
+        Assert.NotNull(vm.SelectedSentence);
+        Assert.True(vm.HasSelection);
+        Assert.True(vm.SelectionButtonX >= 0);
+    }
+
+    [Fact]
+    public async Task SelectTextRange_ShouldSupportCharacterAndWordSelection()
+    {
+        var storage = Substitute.For<IDocumentStorage>();
+        var renderer = Substitute.For<IPdfPageRenderer>();
+        var reader = Substitute.For<IPdfDocumentReader>();
+        var links = Substitute.For<ISentenceLinkStorage>();
+        var navigation = Substitute.For<IContentNavigationService>();
+
+        storage.GetPagesAsync(7).Returns(new[]
+        {
+            new DocumentPageRecord { PageNumber = 1, Width = 595, Height = 842 }
+        });
+        storage.GetBlocksAsync(7).Returns(new[]
+        {
+            new DocumentBlockRecord
+            {
+                Id = 1,
+                PageNumber = 1,
+                BlockOrder = 0,
+                Text = "ABCDEFGHIJ",
+                X = 50,
+                Y = 700,
+                Width = 400,
+                Height = 20
+            }
+        });
+        storage.GetSentencesAsync(7, 1).Returns(Array.Empty<SentenceRecord>());
+        links.GetForDocumentAsync(7).Returns(Array.Empty<SentenceLinkView>());
+        renderer.RenderPageAsync(Arg.Any<string>(), Arg.Any<int>(),
+                Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new byte[] { 1 }));
+        reader.ReadOutlineAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
+                Array.Empty<PdfOutlineItem>()));
+
+        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation);
+        vm.SetParameter(new DocumentRecord
+        {
+            Id = 7,
+            Title = "Text",
+            FilePath = "/tmp/text.pdf"
+        });
+        await vm.LoadAsync();
+
+        Assert.True(vm.BeginTextSelection(60, 30));
+        Assert.True(vm.HasTextSelection);
+        Assert.Equal(1, vm.SelectionText.Length);
+
+        Assert.True(vm.ExtendTextSelection(240, 30));
+        Assert.True(vm.SelectionText.Length > 1);
+        Assert.True(vm.HasSelection);
+        Assert.NotEmpty(vm.SelectionRects);
+
+        vm.ClearSelection();
+        Assert.False(vm.HasSelection);
+        Assert.Empty(vm.SelectionRects);
+    }
+
+    [Fact]
     public async Task Load_PagesAndPaging_ShouldWork()
     {
         var storage = Substitute.For<IDocumentStorage>();

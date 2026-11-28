@@ -106,10 +106,47 @@ public class PdfPigDocumentReader : IPdfDocumentReader
         });
     }
 
-    public Task<IReadOnlyList<PdfOutlineItem>> ReadOutlineAsync(string filePath,
+    public Task<IReadOnlyList<PdfTextCharacter>> ReadPageCharactersAsync(
+        string filePath,
+        int pageNumber,
         CancellationToken cancellationToken = default)
     {
-        var items = new List<PdfOutlineItem>();
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using var document = PdfDocument.Open(filePath);
+        var page = document.GetPage(pageNumber);
+        var characters = new List<PdfTextCharacter>();
+
+        foreach (var letter in page.Letters)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (string.IsNullOrEmpty(letter.Value))
+            {
+                continue;
+            }
+
+            var box = letter.BoundingBox;
+            characters.Add(new PdfTextCharacter
+            {
+                Text = letter.Value,
+                X = (double)box.Left,
+                Y = (double)box.Bottom,
+                Width = Math.Max(1, (double)box.Width),
+                Height = Math.Max(1, (double)box.Height)
+            });
+        }
+
+        return Task.FromResult<IReadOnlyList<PdfTextCharacter>>(
+            characters
+                .OrderByDescending(item => item.Y)
+                .ThenBy(item => item.X)
+                .ToList());
+    }
+
+    public Task<IReadOnlyList<PdfOutlineItem>> ReadOutlineAsync(string filePath,
+        CancellationToken cancellationToken = default)
+    {        var items = new List<PdfOutlineItem>();
 
         using var document = PdfDocument.Open(filePath);
         if (!document.TryGetBookmarks(out var bookmarks))

@@ -5,9 +5,9 @@
              xmlns:material="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="InterPage.Views.DocumentView"
              x:DataType="vm:DocumentViewModel">
-    <Grid ColumnDefinitions="220,*,280">
+    <Grid ColumnDefinitions="220,*">
         <Border Background="{DynamicResource SidebarBrush}" Padding="14">
-            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
                 <StackPanel Spacing="4" Margin="4,4,4,12">
                     <TextBlock Text="目录" FontSize="11" FontWeight="SemiBold"
                                LetterSpacing="1.2"
@@ -20,7 +20,7 @@
                          SelectedItem="{Binding SelectedOutlineItem, Mode=TwoWay}"
                          Background="Transparent"
                          BorderThickness="0"
-                         MaxHeight="260">
+                         MaxHeight="220">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:PdfOutlineItem">
                             <TextBlock Text="{Binding TitleText}"
@@ -31,7 +31,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <StackPanel Grid.Row="2" Spacing="6" Margin="4,16,4,0">
+                <StackPanel Grid.Row="2" Spacing="6" Margin="4,12,4,0">
                     <TextBlock Text="页内搜索" FontSize="11" FontWeight="SemiBold"
                                LetterSpacing="1.2"
                                Foreground="{DynamicResource TextMutedBrush}" />
@@ -74,11 +74,41 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <TextBlock Grid.Row="4"
+                <StackPanel Grid.Row="4" Margin="4,10,4,0" Spacing="4">
+                    <TextBlock Text="已有关联" FontSize="11" FontWeight="SemiBold"
+                               LetterSpacing="1.2"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                    <ListBox ItemsSource="{Binding Links}"
+                             MaxHeight="130"
+                             Background="Transparent"
+                             BorderThickness="0">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:SentenceLinkView">
+                                <Button Click="OnLinkClick"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Padding="4,5"
+                                        HorizontalContentAlignment="Left">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding DisplayText}"
+                                                   FontSize="10"
+                                                   Foreground="{DynamicResource AccentBrush}" />
+                                        <TextBlock Text="{Binding ToText}"
+                                                   FontSize="11"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <TextBlock Grid.Row="5"
                            Text="{Binding StatusText}"
                            Classes="caption"
                            TextWrapping="Wrap"
-                           Margin="4,12,4,0" />
+                           Margin="4,10,4,0" />
             </Grid>
         </Border>
 
@@ -133,7 +163,8 @@
                 </Button>
             </Grid>
 
-            <ScrollViewer Grid.Row="2"
+            <ScrollViewer x:Name="PageScrollViewer"
+                          Grid.Row="2"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Auto"
                           Margin="20,0,20,20">
@@ -147,95 +178,29 @@
                           Height="{Binding PageDisplayHeight}">
                         <Image Source="{Binding PageImage, Converter={StaticResource ByteArrayToBitmap}}"
                                Stretch="Fill" />
-                        <Canvas IsHitTestVisible="False">
-                            <Border IsVisible="{Binding HasHighlight}"
-                                    Background="#66FFD54F"
-                                    BorderBrush="#E6A700"
-                                    BorderThickness="1"
-                                    Canvas.Left="{Binding HighlightX}"
-                                    Canvas.Top="{Binding HighlightY}"
-                                    Width="{Binding HighlightWidth}"
-                                    Height="{Binding HighlightHeight}" />
+                        <Canvas x:Name="PageOverlay"
+                                Background="Transparent"
+                                PointerPressed="OnPagePointerPressed"
+                                PointerMoved="OnPagePointerMoved"
+                                PointerReleased="OnPagePointerReleased">
+                            <Canvas x:Name="SelectionLayer"
+                                    IsHitTestVisible="False" />
+                            <Button IsVisible="{Binding HasSelection}"
+                                    Command="{Binding CreateLinkCommand}"
+                                    Content="建立关联"
+                                    Width="96"
+                                    Height="32"
+                                    FontSize="12"
+                                    Canvas.Left="{Binding SelectionButtonX}"
+                                    Canvas.Top="{Binding SelectionButtonY}"
+                                    Background="{DynamicResource AccentBrush}"
+                                    Foreground="White"
+                                    BorderThickness="0"
+                                    CornerRadius="8" />
                         </Canvas>
                     </Grid>
                 </Border>
             </ScrollViewer>
         </Grid>
-
-        <Border Grid.Column="2" Background="{DynamicResource SidebarBrush}" Padding="14">
-            <Grid RowDefinitions="Auto,*,Auto,*,Auto">
-                <StackPanel Margin="4,4,4,8" Spacing="2">
-                    <TextBlock Text="本页句子" FontSize="11" FontWeight="SemiBold"
-                               LetterSpacing="1.2"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                    <TextBlock Text="选中一句话，建立跨文档关联"
-                               FontSize="10"
-                               Foreground="{DynamicResource TextMutedBrush}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-
-                <ListBox Grid.Row="1"
-                         ItemsSource="{Binding CurrentSentences}"
-                         SelectedItem="{Binding SelectedSentence, Mode=TwoWay}"
-                         Background="Transparent"
-                         BorderThickness="0">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="models:SentenceRecord">
-                            <TextBlock Text="{Binding Text}"
-                                       FontSize="12"
-                                       TextWrapping="Wrap"
-                                       Margin="4,3"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
-                <Button Grid.Row="2"
-                        Content="为选中句子建立关联"
-                        Command="{Binding CreateLinkCommand}"
-                        HorizontalAlignment="Stretch"
-                        Margin="0,8"
-                        Padding="10,7"
-                        Background="{DynamicResource AccentBrush}"
-                        Foreground="White"
-                        BorderThickness="0"
-                        CornerRadius="8" />
-
-                <StackPanel Grid.Row="3" Margin="4,8,4,4" Spacing="2">
-                    <TextBlock Text="已有关联" FontSize="11" FontWeight="SemiBold"
-                               LetterSpacing="1.2"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                    <TextBlock Text="点击关联可跳转到目标句子"
-                               FontSize="10"
-                               Foreground="{DynamicResource TextMutedBrush}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-
-                <ListBox Grid.Row="4"
-                         ItemsSource="{Binding Links}"
-                         Background="Transparent"
-                         BorderThickness="0">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="models:SentenceLinkView">
-                            <Button Click="OnLinkClick"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Padding="4,6"
-                                    HorizontalContentAlignment="Left">
-                                <StackPanel Spacing="2">
-                                    <TextBlock Text="{Binding DisplayText}"
-                                               FontSize="10"
-                                               Foreground="{DynamicResource AccentBrush}" />
-                                    <TextBlock Text="{Binding ToText}"
-                                               FontSize="11"
-                                               TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                                </StackPanel>
-                            </Button>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Grid>
-        </Border>
     </Grid>
 </UserControl>

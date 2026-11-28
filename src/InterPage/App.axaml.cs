@@ -111,8 +111,6 @@ public partial class App : Application
             MenuNavigationConstant.Search,
             MenuNavigationConstant.Statistics,
             MenuNavigationConstant.Settings,
-            MenuNavigationConstant.Help,
-            MenuNavigationConstant.About,
             MenuNavigationConstant.Library
         };
 

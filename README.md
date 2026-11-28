@@ -1,119 +1,166 @@
 # 页间 InterPage
 
-> 本地 PDF 学习资料知识库 + 可解释知识图谱 + 句子级双向链接。  
-> 当前处于 **M5：搜索 / 统计 / 设置 · 功能收尾**。
+> 本地 PDF 学习资料库 + 可解释知识图谱 + 自由文字选区关联。  
+> 项目状态：**M5 完成，核心功能闭环**。
 
-![M5 搜索](docs/screenshots/08-m5-search.png)
+![InterPage 自由文字选择](docs/screenshots/16-inline-sentence-selection.png)
 
-## 当前完成
+## 项目简介
 
-### M0：工程骨架
+InterPage 是一个只在本地运行的 PDF 学习工具，面向有文本层的电子版 PDF：
 
-- [x] `InterPage.sln`：UI、Library、UnitTest 三工程
-- [x] MVVM 基础设施：`ViewModelBase`、`SetParameter`、`MainViewModel` 返回栈
-- [x] 三层导航接口与实现：Root / Menu / Content
-- [x] 轻量 `ServiceLocator` + Microsoft.Extensions.DependencyInjection
-- [x] `ViewLocator` 命名约定映射
-- [x] 5 个可切换页面：资料库 / 文档 / 图谱 / 搜索 / 设置
-- [x] `--smoke` 自动切换页面并截图
-- [x] PDF 技术 spike：中文文本提取 + 页面渲染
+- 扫描本地学习文件夹，建立 PDF 资料库
+- 阅读 PDF，支持目录、翻页、缩放、页内搜索
+- 在 PDF 页面上直接拖动鼠标，选择任意文字范围
+- 把一段文字关联到另一篇文档中的目标内容
+- 查看文档、章节、关键词组成的可解释图谱
+- 搜索文档、正文和知识点
+- 查看资料库统计、管理本地数据位置
 
-### M1：PDF 资料库
+不做联网、不做 OCR、不接入大模型。
 
-- [x] 选择学习文件夹并记住路径
-- [x] 递归扫描 `.pdf`，跳过 `bin`、`obj`、`.git`、`.data` 等目录
-- [x] SHA-256 文件哈希，未变化文件跳过
-- [x] PdfPig 提取页、页宽高、文本行块、文本长度
-- [x] 扫描版 PDF 检测（无文本层/无词）
-- [x] SQLite + Dapper 持久化 `documents / document_pages / document_blocks`
-- [x] 资料库列表：标题、文件名、页数、大小、修改时间、扫描版标记
-- [x] 点击文档进入详情页，验证 `SetParameter` 与内容导航
-- [x] 扫描进度、失败摘要
-- [x] 2 条扫描编排测试 + 原有基础测试
+## 当前功能
 
-### M2：PDF 阅读器
+### 资料库
 
-- [x] `PDFtoImage` 渲染当前页为 PNG，Avalonia `Image` 显示
-- [x] 上一页/下一页
-- [x] 75%–200% 缩放（渲染固定 144 DPI，显示宽度缩放）
-- [x] PDF 书签/目录提取（PdfPig `TryGetBookmarks`）
-- [x] 页内搜索：按文本块匹配，结果显示页码和上下文
-- [x] 页码指示、加载状态、渲染失败提示
-- [x] 阅读器左侧目录/搜索栏，右侧页面画布
+- 选择学习文件夹并记忆路径
+- 递归扫描 `.pdf`，跳过 `bin`、`obj`、`.git`、`.data` 等目录
+- SHA-256 文件哈希，未变化 PDF 跳过
+- PdfPig 提取页、页宽高、文本行块、文本长度
+- 扫描版 PDF 检测（无文本层/无词）
+- SQLite + Dapper 持久化
+- 列表显示标题、文件名、页数、大小、修改时间、扫描版标记
+- 扫描进度和失败摘要
 
-> M2 页面渲染为图片；M3 已在右侧增加句子文本层，并在页面图上高亮选中句子所属的文本块。
+### PDF 阅读器
 
-### M3：句子锚点与跨文档关联
+- PDFtoImage 将当前页渲染为 PNG
+- 上一页 / 下一页
+- 75%–200% 缩放
+- **Ctrl + 滚轮缩放**
+- PDF 书签目录
+- 页内搜索，点击结果跳页
+- 页码、加载、失败提示
 
-- [x] `SentenceSplitter` 按中英文终止符号分句
-- [x] 句子落库：`sentences` 表保存 block、页码、字符偏移、文本哈希
-- [x] 阅读器右侧显示当前页句子列表
-- [x] 选中句子后在页面图上高亮对应文本块
-- [x] 建立关联：源句子 → 搜索目标句子 → 选择关系 → 保存
-- [x] 关系类型：解释 / 前置 / 例子 / 对比 / 引用
-- [x] `sentence_links` 表保存跨文档句子链接
-- [x] 文档页显示已有关联，点击关联跳转到目标文档/页/句子
-- [x] 4 条 M3 测试：分句、关联保存、页码/分页、链接跳转
+### 自由文字选择
 
-> 当前“文本层”是“句子列表 + 文本块高亮”，不是浏览器式逐字选择；这是本地 PDF 坐标与文本层对齐后的折中实现。
+- 使用 PdfPig `Page.Letters` 的字符级几何信息定位文字
+- 在 PDF 页面上按住鼠标左键拖动
+- 可选择一个字、一个词、一句话、一整段
+- 选区按行绘制底色，不是整页一个大矩形
+- “建立关联”按钮紧贴选区上方居中
+- 点击页面未选中区域取消选择
+- 右侧句子列表已移除，阅读区域更大
 
-### M4：知识图谱
+### 跨文档关联
 
-- [x] 文档节点
-- [x] PDF 书签章节树；无书签时使用页范围作为回退章节
-- [x] 章节按层级缩进布局
-- [x] 中英文关键词提取（本地规则，无 NLP 依赖）
-- [x] 章节边和文档→关键词边
-- [x] 共享关键词边：同一关键词出现在多个文档时高亮
-- [x] 分层画布布局：文档 / 章节 / 关键词三列
-- [x] 点击文档/章节节点跳到对应 PDF 页
-- [x] 点击关键词节点带入搜索页
-- [x] 图谱页加载状态、空资料库提示、统计信息
+- 自由文字选区可保存为锚点
+- 搜索目标文档中的句子/文字
+- 关系类型：解释 / 前置 / 例子 / 对比 / 引用
+- 关联保存到 `sentence_links`
+- 文档页左侧显示已有关联
+- 点击关联跳到目标文档、页码、目标句子
 
-> 图谱是“可解释的规则图谱”，不是向量语义图谱；关键词来自词频，不做联网/大模型推断。
+### 知识图谱
 
-### M5：搜索 / 统计 / 设置
+- 文档节点
+- PDF 书签章节树；无书签时使用页范围回退
+- 章节按层级缩进
+- 中英文关键词提取
+- 文档 → 关键词边
+- 共享关键词高亮边
+- 三列布局：文档 / 章节 / 关键词
+- 点击文档/章节节点跳到 PDF 页
+- 点击关键词节点带入搜索页
 
-- [x] 搜索文档标题、文件名
-- [x] 搜索正文句子
-- [x] 搜索知识图谱关键词
-- [x] 搜索结果按文档/正文/知识点分类
-- [x] 点击结果跳到目标文档、页、句子
-- [x] 统计页：文档数、页数、句子锚点、关联数、扫描版数、数据库大小
-- [x] 设置页：学习文件夹、数据目录、数据库路径、数据库大小、缓存说明
-- [x] 帮助页：基本流程和能力边界
-- [x] 关于页：版本、技术栈、授权说明
-- [x] 页面数量：8 个菜单页 + 句子关联编辑页 = 9 个功能页
-- [x] 1 条搜索服务测试
+> 图谱是规则图谱，不是向量语义图谱；关键词来自本地词频。
 
-> M5 的搜索是本地 SQLite + 规则关键词检索；不做联网、OCR 或语义向量检索。
+### 搜索 / 统计 / 设置
 
-## PDF 技术验证结果
+- 搜索文档标题、文件名
+- 搜索正文句子
+- 搜索知识图谱关键词
+- 搜索结果按文档/正文/知识点分类
+- 点击结果跳转到目标文档、页、句子
+- 统计：文档数、页数、句子锚点、关联数、扫描版数、数据库大小
+- 设置：学习文件夹、数据目录、数据库路径/大小、缓存说明
+- 使用帮助、版本、技术栈、授权说明已整合进设置页
 
-选择：
+### 导航与界面
 
-- 文本提取：`PdfPig 0.1.16`
-- 页面渲染：`PDFtoImage 4.1.1`
-- 图形栈：`SkiaSharp 2.88.8`
+- 导航栏支持收起/展开
+- 打开文档自动折叠为图标栏
+- 返回资料库自动展开
+- 0.22s `CubicEaseOut` 宽度过渡
+- 选中导航图标变蓝并放大
+- 所有图标来自 Material.Icons.Avalonia
 
-原因：
+## 技术栈
 
-- Avalonia 11.0.10 依赖 `SkiaSharp 2.88.7`；
-- `PDFtoImage 5.4.0` 要求 `SkiaSharp 4.150.1`，会与 Avalonia 冲突；
-- `PDFtoImage 4.1.1` 使用 `SkiaSharp 2.88.8`，与 Avalonia 兼容。
+| 层 | 技术 |
+|---|---|
+| UI | Avalonia 11.0.10、FluentTheme、Inter |
+| MVVM | CommunityToolkit.Mvvm |
+| DI | Microsoft.Extensions.DependencyInjection |
+| PDF 文本 | PdfPig 0.1.16 |
+| PDF 渲染 | PDFtoImage 4.1.1 |
+| 图形 | SkiaSharp 2.88.8 |
+| 数据库 | SQLite + Dapper + Microsoft.Data.Sqlite |
+| 图标 | Material.Icons.Avalonia 2.1.0（MIT） |
+| 测试 | xUnit + NSubstitute |
 
-Spike 结果：
+## 项目结构
 
 ```text
-pages: 1
-page 1: textLength=53, words=10
-first=[页间 InterPagePDF 文本提取与页面渲染验证This is a local PDF spike.]
-render: page-1.png (2479x3508)
+InterPage/
+├── src/
+│   ├── InterPage/
+│   │   ├── Views/                 # XAML 页面与极薄 code-behind
+│   │   ├── Services/              # 文件选择、导航实现
+│   │   ├── Converters/            # 图标、位图转换
+│   │   ├── ViewLocator.cs
+│   │   └── ServiceLocator.cs
+│   └── InterPage.Library/
+│       ├── Models/                # 文档、页、块、句子、图谱模型
+│       ├── Services/              # 扫描、解析、渲染、存储、搜索、图谱
+│       ├── ViewModels/            # 页面 ViewModel
+│       └── Helpers/               # 分句、关键词、路径
+├── tests/
+│   └── InterPage.UnitTest/
+├── tools/
+│   ├── PdfSpike/                  # PDF 技术验证
+│   └── TestRunner/                # 当前环境的测试 runner
+├── docs/screenshots/
+├── InterPage.sln
+└── README.md
 ```
 
-中文文字可以正常提取和渲染。Spike 生成的 PDF 内嵌中文字体，约 12MB，仅用于验证，不提交。
+## 分层说明
 
-## 数据设计
+- `InterPage.Library` 不引用 Avalonia，负责业务、PDF、SQLite、图谱和 ViewModel
+- `InterPage` 只负责 Views、导航实现、文件对话框、图标和转换器
+- 所有业务能力通过 `IXxx` 接口注入，`ServiceLocator` 统一注册
+- `ViewModelBase.SetParameter` 负责页面参数传递
+- `IContentNavigationService` + `MainViewModel.ContentStack` 维护页面返回栈
+- `ViewLocator` 按命名约定把 `XxxViewModel` 映射到 `XxxView`
+
+主要服务接口：
+
+```text
+IDocumentStorage
+IPdfDocumentReader
+IPdfPageRenderer
+IFileHashService
+ILibraryScanService
+ISentenceLinkStorage
+IKnowledgeGraphService
+ISearchService
+IStatisticsService
+IPreferenceStorage
+IFileDialogService
+```
+
+## 数据库设计
 
 ```text
 documents
@@ -136,19 +183,8 @@ sentence_links
   is_manual, created_at
 ```
 
-`SentenceRecord` 同时充当句子锚点：`document_id + page_number + block_id + offsets + text_hash`。  
-`text_hash` 使用 SHA-256，后续可用于文本变化后的锚点恢复。
-
-服务分层：
-
-```text
-LibraryScanService
-  ├── IFileHashService      → Sha256FileHashService
-  ├── IPdfDocumentReader    → PdfPigDocumentReader
-  └── IDocumentStorage      → SqliteDocumentStorage
-```
-
-这是 Repository + Service 的组合：扫描服务只编排，PDF 解析和存储各自可替换、可测试。
+`SentenceRecord` 既用于自动分句，也用于保存用户自由选择产生的文字锚点。  
+`text_hash` 使用 SHA-256，为后续文本变化后的锚点恢复预留字段。
 
 ## 运行
 
@@ -158,42 +194,42 @@ dotnet restore
 dotnet run --project src/InterPage
 ```
 
-首次打开：
+热重载：
 
-1. 点「选择文件夹」
-2. 选一个包含电子版 PDF 的目录
-3. 等待扫描完成
-4. 点击文档卡片查看元数据
+```powershell
+dotnet watch --project src/InterPage run
+```
 
-数据目录可用环境变量覆盖：
+首次使用：
+
+1. 点击「选择文件夹」
+2. 选择包含电子版 PDF 的目录
+3. 等待扫描
+4. 点击 PDF 卡片
+5. 在页面上拖动选择文字
+6. 点击上方「建立关联」
+
+数据目录可通过环境变量覆盖：
 
 ```powershell
 $env:INTERPAGE_DATA_DIR = "$PWD\.data"
 dotnet run --project src/InterPage
 ```
 
-## 自动冒烟
-
-```powershell
-$env:INTERPAGE_DATA_DIR = "$PWD\.data"
-$env:INTERPAGE_SMOKE_FOLDER = "$PWD\samples\your-pdf-folder"
-dotnet run --project src/InterPage --no-build -- --smoke
-```
-
-截图输出：`src/InterPage/bin/Debug/net8.0/smoke/`。
-
 ## 测试
 
-当前环境的 VSTest 进程访问受限，使用直接 runner：
+当前环境的 VSTest 进程访问受限，项目内提供了直接 runner：
 
 ```powershell
 dotnet run --project tools/TestRunner/TestRunner.csproj
 ```
 
-当前 14 条测试：
+当前 16 条测试：
 
 ```text
 PASS DocumentViewModelTests.OpenLink_ShouldNavigateToTargetPageAndSentence
+PASS DocumentViewModelTests.SelectTextRange_ShouldSupportCharacterAndWordSelection
+PASS DocumentViewModelTests.SelectSentenceAt_ShouldSelectSentenceFromPageArea
 PASS DocumentViewModelTests.Load_PagesAndPaging_ShouldWork
 PASS KeywordExtractorTests.Extract_ShouldReturnFrequentKeywords
 PASS KnowledgeGraphServiceTests.Build_ShouldCreateChaptersAndSharedKeywordEdges
@@ -207,35 +243,43 @@ PASS SentenceSplitterTests.Split_ShouldKeepPunctuationAndOffsets
 PASS SentenceSplitterTests.Split_EmptyOrWhitespace_ShouldReturnNothing
 PASS ViewModelBaseTests.SetParameter_ShouldStoreDocument
 PASS ViewModelBaseTests.PlaceholderPages_ShouldExposeTitles
-passed=14 failed=0
+passed=16 failed=0
 ```
 
-在正常环境可运行 `dotnet test InterPage.sln`。
-
-## PDF spike
+正常环境也可使用：
 
 ```powershell
-dotnet run --project tools/PdfSpike/PdfSpike.csproj
+dotnet test InterPage.sln
 ```
 
-输出到 `tools/PdfSpike/bin/Debug/net8.0/spike-out/`。
+## 自动冒烟
+
+```powershell
+$env:INTERPAGE_DATA_DIR = "$PWD\.data"
+$env:INTERPAGE_SMOKE_FOLDER = "$PWD\samples\your-pdf-folder"
+dotnet run --project src/InterPage --no-build -- --smoke
+```
+
+截图输出到 `src/InterPage/bin/Debug/net8.0/smoke/`。
+
+## 已知限制
+
+- 仅支持本地 PDF，不联网
+- 仅支持有文本层的 PDF；扫描版只检测、不做 OCR
+- 文本选择依赖 PDF 字符层；旋转页、复杂排版或异常字体的坐标可能有偏差
+- 高亮按字符/行绘制，不是 PDF 阅读器原生排版选择
+- 关联为手动单向关系，暂不支持编辑/删除
+- 图谱和搜索使用规则/词频，不是语义向量检索
+- 页面按需渲染，没有持久化页面缓存
 
 ## 第三方声明
 
-PDF 解析、渲染、UI、MVVM、DI 和测试依赖的授权说明见：
+PDF 解析、渲染、UI、MVVM、DI、图标和测试依赖的授权说明见：
 
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 
-图标统一使用开源库 **Material.Icons.Avalonia**（MIT，图标集 Material Design Icons），覆盖导航、返回、翻页、缩放、搜索和空状态。详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+图标统一使用开源库 **Material.Icons.Avalonia**（MIT，Material Design Icons）。
 
-## 下一步（M6）
+## 开发记录
 
-- 最终截图与演示数据
-- 课程报告
-- 源码压缩包检查：排除 bin/obj/.data，控制在 10MB 内
-- 最终启动与构建验证
-
-详细规划见项目根目录的 `InterPage-PLAN.md`。
-- 文档资料库页面
-
-详细规划见项目根目录的 `InterPage-PLAN.md`。
+详细里程碑、验收标准和技术决策见项目根目录的 [InterPage-PLAN.md](../InterPage-PLAN.md)。

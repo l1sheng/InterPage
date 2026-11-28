@@ -65,6 +65,52 @@
                 </StackPanel>
             </Border>
 
+            <Border Classes="card" Padding="22">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="使用帮助" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="基本流程" Classes="caption" />
+                    <ItemsControl ItemsSource="{Binding HelpSteps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Margin="0,3" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="能力边界" Classes="caption" Margin="0,8,0,0" />
+                    <ItemsControl ItemsSource="{Binding HelpNotes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Margin="0,3" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="22">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="关于 InterPage" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="{Binding Version}" Classes="subtitle" />
+                    <TextBlock Text="技术栈" Classes="caption" Margin="0,6,0,0" />
+                    <ItemsControl ItemsSource="{Binding AboutStack}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="12" Margin="0,3"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding LicenseNote}" Classes="caption" Margin="0,6,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="{Binding StatusText}" Classes="caption" />
         </StackPanel>
     </ScrollViewer>

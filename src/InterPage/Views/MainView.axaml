@@ -39,19 +39,55 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid ColumnDefinitions="220,*" Background="{DynamicResource PageBackgroundBrush}">
-        <Border Background="{DynamicResource SidebarBrush}" Padding="20,24">
+    <Grid ColumnDefinitions="Auto,*" Background="{DynamicResource PageBackgroundBrush}">
+        <Border Width="{Binding SidebarWidth}"
+                Background="{DynamicResource SidebarBrush}"
+                Padding="16,24"
+                ClipToBounds="True">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Width"
+                                      Duration="0:0:0.22"
+                                      Easing="CubicEaseOut" />
+                </Transitions>
+            </Border.Transitions>
             <Grid RowDefinitions="Auto,*,Auto">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="页间"
-                               FontSize="22"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <TextBlock Text="InterPage"
-                               FontSize="11"
-                               LetterSpacing="1.5"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2" IsVisible="{Binding IsSidebarExpanded}">
+                        <TextBlock Text="页间"
+                                   FontSize="22"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="InterPage"
+                                   FontSize="11"
+                                   LetterSpacing="1.5"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                    <material:MaterialIcon Grid.Column="0"
+                                           Kind="Bookshelf"
+                                           IsVisible="{Binding IsSidebarCollapsed}"
+                                           Width="22"
+                                           Height="22"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Command="{Binding ToggleSidebarCommand}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Padding="4"
+                            FocusAdorner="{x:Null}"
+                            ToolTip.Tip="收起 / 展开导航">
+                        <Grid Width="18" Height="18">
+                            <material:MaterialIcon Kind="ChevronLeft"
+                                                   IsVisible="{Binding IsSidebarExpanded}"
+                                                   Width="18" Height="18" />
+                            <material:MaterialIcon Kind="ChevronRight"
+                                                   IsVisible="{Binding IsSidebarCollapsed}"
+                                                   Width="18" Height="18" />
+                        </Grid>
+                    </Button>
+                </Grid>
 
                 <ListBox Grid.Row="1"
                          Classes="nav"
@@ -72,6 +108,7 @@
                                                       VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1"
                                            Classes="nav-label"
+                                           IsVisible="{Binding $parent[ListBox].DataContext.IsSidebarExpanded}"
                                            Text="{Binding Name}"
                                            FontSize="14"
                                            FontWeight="Medium"
@@ -84,6 +121,7 @@
                 </ListBox>
 
                 <Border Grid.Row="2"
+                        IsVisible="{Binding IsSidebarExpanded}"
                         Background="{DynamicResource SurfaceBrush}"
                         CornerRadius="16"
                         Padding="12"

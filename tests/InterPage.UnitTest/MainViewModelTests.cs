@@ -30,14 +30,21 @@ public class MainViewModelTests
         var document = TestFactory.CreateDocumentViewModel();
 
         main.SetMenuAndContent(MenuNavigationConstant.Library, library);
+        Assert.False(main.IsSidebarCollapsed);
+
         main.PushContent(document);
 
         Assert.True(main.CanGoBack);
         Assert.Same(document, main.CurrentContent);
+        Assert.True(main.IsSidebarCollapsed);
 
         main.GoBack();
 
         Assert.Same(library, main.CurrentContent);
         Assert.False(main.CanGoBack);
+        Assert.False(main.IsSidebarCollapsed);
+
+        main.ToggleSidebarCommand.Execute(null);
+        Assert.True(main.IsSidebarCollapsed);
     }
 }

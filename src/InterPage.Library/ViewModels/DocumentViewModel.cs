@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using InterPage.Library.Models;
@@ -12,6 +14,7 @@ namespace InterPage.Library.ViewModels;
 public class DocumentViewModel : ViewModelBase
 {
     private const int BasePageWidth = 560;
+    private const double SelectionButtonWidth = 96;
 
     private readonly IDocumentStorage _documentStorage;
     private readonly IPdfPageRenderer _pageRenderer;
@@ -22,6 +25,12 @@ public class DocumentViewModel : ViewModelBase
     private DocumentRecord _document;
     private IReadOnlyList<DocumentPageRecord> _pages = Array.Empty<DocumentPageRecord>();
     private IReadOnlyList<DocumentBlockRecord> _blocks = Array.Empty<DocumentBlockRecord>();
+    private IReadOnlyList<PdfTextCharacter> _pageCharacters = Array.Empty<PdfTextCharacter>();
+    private readonly List<PageTextChar> _pageChars = new();
+    private int _selectionStart = -1;
+    private int _selectionEnd = -1;
+    private bool _hasTextSelection;
+    private string _selectionText = string.Empty;
     private byte[] _pageImage;
     private SentenceRecord _selectedSentence;
     private int _currentPageNumber;
@@ -51,7 +60,7 @@ public class DocumentViewModel : ViewModelBase
         ZoomInCommand = new RelayCommand(() => ZoomPercent += 25, () => ZoomPercent < 200);
         ZoomOutCommand = new RelayCommand(() => ZoomPercent -= 25, () => ZoomPercent > 75);
         SearchCommand = new AsyncRelayCommand(SearchAsync);
-        CreateLinkCommand = new RelayCommand(CreateLink, () => SelectedSentence is not null);
+        CreateLinkCommand = new AsyncRelayCommand(CreateLinkAsync, () => HasSelection);
         OpenLinkCommand = new AsyncRelayCommand<SentenceLinkView>(OpenLinkAsync);
     }
 
@@ -74,6 +83,10 @@ public class DocumentViewModel : ViewModelBase
     public ObservableCollection<DocumentSearchResult> SearchResults { get; } = new();
 
     public ObservableCollection<SentenceRecord> CurrentSentences { get; } = new();
+
+    public ObservableCollection<SentenceHitArea> SentenceAreas { get; } = new();
+
+    public ObservableCollection<SelectionRect> SelectionRects { get; } = new();
 
     public ObservableCollection<SentenceLinkView> Links { get; } = new();
 
@@ -125,6 +138,8 @@ public class DocumentViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(PageDisplayWidth));
                 OnPropertyChanged(nameof(PageDisplayHeight));
+                BuildPageTextMap();
+                BuildSentenceAreas();
                 UpdateHighlight();
                 ZoomInCommand.NotifyCanExecuteChanged();
                 ZoomOutCommand.NotifyCanExecuteChanged();
@@ -194,14 +209,31 @@ public class DocumentViewModel : ViewModelBase
         {
             if (SetProperty(ref _selectedSentence, value))
             {
+                if (value is not null)
+                {
+                    ClearTextSelectionCore();
+                }
+
                 OnPropertyChanged(nameof(CanCreateLink));
+                OnPropertyChanged(nameof(HasSelection));
+                OnPropertyChanged(nameof(HasTextSelection));
                 CreateLinkCommand.NotifyCanExecuteChanged();
                 UpdateHighlight();
             }
         }
     }
 
-    public bool CanCreateLink => SelectedSentence is not null;
+    public bool CanCreateLink => HasSelection;
+
+    public bool HasSelection => HasTextSelection || SelectedSentence is not null;
+
+    public bool HasTextSelection => _hasTextSelection;
+
+    public string SelectionText => _selectionText;
+
+    public double SelectionButtonX { get; private set; }
+
+    public double SelectionButtonY { get; private set; }
 
     public double HighlightX { get; private set; }
 
@@ -229,7 +261,7 @@ public class DocumentViewModel : ViewModelBase
 
     public IAsyncRelayCommand SearchCommand { get; }
 
-    public IRelayCommand CreateLinkCommand { get; }
+    public IAsyncRelayCommand CreateLinkCommand { get; }
 
     public IAsyncRelayCommand<SentenceLinkView> OpenLinkCommand { get; }
 
@@ -327,6 +359,7 @@ public class DocumentViewModel : ViewModelBase
     private async Task LoadPageSentencesAsync()
     {
         CurrentSentences.Clear();
+        ClearTextSelectionCore();
         SelectedSentence = null;
 
         if (Document is null || CurrentPageNumber <= 0)
@@ -339,6 +372,19 @@ public class DocumentViewModel : ViewModelBase
         {
             CurrentSentences.Add(sentence);
         }
+
+        try
+        {
+            _pageCharacters = await _documentReader.ReadPageCharactersAsync(
+                Document.FilePath, CurrentPageNumber) ?? Array.Empty<PdfTextCharacter>();
+        }
+        catch
+        {
+            _pageCharacters = Array.Empty<PdfTextCharacter>();
+        }
+
+        BuildPageTextMap();
+        BuildSentenceAreas();
     }
 
     private async Task RenderCurrentPageAsync()
@@ -355,6 +401,8 @@ public class DocumentViewModel : ViewModelBase
             PageImage = await _pageRenderer.RenderPageAsync(
                 Document.FilePath, CurrentPageNumber);
             OnPropertyChanged(nameof(PageDisplayHeight));
+            BuildPageTextMap();
+            BuildSentenceAreas();
             UpdateHighlight();
         }
         catch (Exception exception)
@@ -396,21 +444,6 @@ public class DocumentViewModel : ViewModelBase
         CurrentPageNumber = target;
         await LoadPageSentencesAsync();
         await RenderCurrentPageAsync();
-    }
-
-    private void CreateLink()
-    {
-        if (Document is null || SelectedSentence is null)
-        {
-            return;
-        }
-
-        _contentNavigationService.NavigateTo(ContentNavigationConstant.LinkEditor,
-            new LinkEditorContext
-            {
-                SourceDocument = Document,
-                SourceSentence = SelectedSentence
-            });
     }
 
     private async Task OpenLinkAsync(SentenceLinkView link)
@@ -469,13 +502,403 @@ public class DocumentViewModel : ViewModelBase
         }
     }
 
+    public SentenceRecord FindSentenceAt(double x, double y)
+    {
+        return SentenceAreas
+            .Where(area => x >= area.X - 2 &&
+                           x <= area.X + area.Width + 2 &&
+                           y >= area.Y - 2 &&
+                           y <= area.Y + area.Height + 2)
+            .OrderBy(area => area.Y)
+            .Select(area => area.Sentence)
+            .FirstOrDefault();
+    }
+
+    public bool BeginTextSelection(double x, double y)
+    {
+        var index = FindCharIndexAt(x, y);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        SelectedSentence = null;
+        _selectionStart = index;
+        _selectionEnd = index;
+        _hasTextSelection = true;
+        UpdateTextSelection();
+        return true;
+    }
+
+    public bool ExtendTextSelection(double x, double y)
+    {
+        if (!_hasTextSelection || _selectionStart < 0)
+        {
+            return false;
+        }
+
+        var index = FindCharIndexAt(x, y);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        _selectionEnd = index;
+        UpdateTextSelection();
+        return true;
+    }
+
+    public void ClearTextSelection()
+    {
+        ClearTextSelectionCore();
+        SelectionRects.Clear();
+        HasHighlight = false;
+        OnPropertyChanged(nameof(HasHighlight));
+        OnPropertyChanged(nameof(HasTextSelection));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(CanCreateLink));
+        OnPropertyChanged(nameof(SelectionText));
+        CreateLinkCommand.NotifyCanExecuteChanged();
+    }
+
+    public void ClearSelection()
+    {
+        SelectedSentence = null;
+        ClearTextSelection();
+    }
+
+    private void ClearTextSelectionCore()
+    {
+        _selectionStart = -1;
+        _selectionEnd = -1;
+        _hasTextSelection = false;
+        _selectionText = string.Empty;
+        SelectionRects.Clear();
+    }
+
+    private int FindCharIndexAt(double x, double y)
+    {
+        for (var index = 0; index < _pageChars.Count; index++)
+        {
+            var item = _pageChars[index];
+            if (x >= item.X - 2 &&
+                x <= item.X + item.Width + 2 &&
+                y >= item.Y - 2 &&
+                y <= item.Y + item.Height + 2)
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    private void BuildPageTextMap()
+    {
+        _pageChars.Clear();
+
+        if (CurrentPage is null || CurrentPage.Width <= 0 || CurrentPage.Height <= 0)
+        {
+            return;
+        }
+
+        var scaleX = PageDisplayWidth / CurrentPage.Width;
+        var scaleY = PageDisplayHeight / CurrentPage.Height;
+
+        if (_pageCharacters.Count > 0)
+        {
+            foreach (var glyph in _pageCharacters)
+            {
+                if (string.IsNullOrEmpty(glyph.Text))
+                {
+                    continue;
+                }
+
+                var block = FindBlockFor(glyph);
+                if (block is null || block.Text.Length == 0)
+                {
+                    continue;
+                }
+
+                var characters = glyph.Text.ToCharArray();
+                var characterWidth = glyph.Width / characters.Length;
+
+                for (var index = 0; index < characters.Length; index++)
+                {
+                    var offset = Math.Clamp(
+                        (int)((glyph.X - block.X) / Math.Max(1, block.Width) * block.Text.Length),
+                        0,
+                        block.Text.Length - 1);
+
+                    _pageChars.Add(new PageTextChar
+                    {
+                        Block = block,
+                        Offset = offset,
+                        Character = characters[index],
+                        X = (glyph.X + index * characterWidth) * scaleX,
+                        Y = (CurrentPage.Height - glyph.Y - glyph.Height) * scaleY,
+                        Width = Math.Max(1, characterWidth * scaleX),
+                        Height = Math.Max(1, glyph.Height * scaleY)
+                    });
+                }
+            }
+
+            return;
+        }
+
+        foreach (var block in _blocks
+                     .Where(item => item.PageNumber == CurrentPageNumber)
+                     .OrderBy(item => item.BlockOrder))
+        {
+            if (block.Text.Length == 0)
+            {
+                continue;
+            }
+
+            var charWidth = block.Width / block.Text.Length;
+            var y = (CurrentPage.Height - block.Y - block.Height) * scaleY;
+
+            for (var index = 0; index < block.Text.Length; index++)
+            {
+                _pageChars.Add(new PageTextChar
+                {
+                    Block = block,
+                    Offset = index,
+                    Character = block.Text[index],
+                    X = (block.X + index * charWidth) * scaleX,
+                    Y = y,
+                    Width = Math.Max(1, charWidth * scaleX),
+                    Height = Math.Max(1, block.Height * scaleY)
+                });
+            }
+        }
+    }
+
+    private DocumentBlockRecord FindBlockFor(PdfTextCharacter glyph)
+    {
+        return _blocks
+                   .Where(item => item.PageNumber == CurrentPageNumber)
+                   .FirstOrDefault(item =>
+                       glyph.Y >= item.Y - 3 &&
+                       glyph.Y <= item.Y + item.Height + 3)
+               ?? _blocks.FirstOrDefault(item => item.PageNumber == CurrentPageNumber);
+    }
+
+    private void UpdateTextSelection()
+    {
+        if (!_hasTextSelection || _pageChars.Count == 0)
+        {
+            return;
+        }
+
+        var start = Math.Clamp(Math.Min(_selectionStart, _selectionEnd), 0, _pageChars.Count - 1);
+        var end = Math.Clamp(Math.Max(_selectionStart, _selectionEnd), 0, _pageChars.Count - 1);
+
+        var builder = new StringBuilder();
+        var previousBlockId = -1;
+        for (var index = start; index <= end; index++)
+        {
+            var item = _pageChars[index];
+            if (previousBlockId >= 0 && item.Block.Id != previousBlockId)
+            {
+                builder.Append('\n');
+            }
+
+            builder.Append(item.Character);
+            previousBlockId = item.Block.Id;
+        }
+
+        _selectionText = builder.ToString();
+        var selected = _pageChars.Skip(start).Take(end - start + 1).ToList();
+        var left = selected.Min(item => item.X);
+        var top = selected.Min(item => item.Y);
+        var right = selected.Max(item => item.X + item.Width);
+        var bottom = selected.Max(item => item.Y + item.Height);
+
+        SelectionRects.Clear();
+        foreach (var line in selected.GroupBy(item => new
+                 {
+                     item.Block.Id,
+                     Y = Math.Round(item.Y, 1)
+                 }))
+        {
+            var lineLeft = line.Min(item => item.X);
+            var lineTop = line.Min(item => item.Y);
+            var lineRight = line.Max(item => item.X + item.Width);
+            var lineBottom = line.Max(item => item.Y + item.Height);
+
+            SelectionRects.Add(new SelectionRect
+            {
+                X = lineLeft,
+                Y = lineTop,
+                Width = Math.Max(2, lineRight - lineLeft),
+                Height = Math.Max(2, lineBottom - lineTop)
+            });
+        }
+
+        HighlightX = left;
+        HighlightY = top;
+        HighlightWidth = Math.Max(2, right - left);
+        HighlightHeight = Math.Max(2, bottom - top);
+        HasHighlight = true;
+
+        SelectionButtonX = Math.Clamp(
+            left + (right - left) / 2 - SelectionButtonWidth / 2,
+            4,
+            Math.Max(4, PageDisplayWidth - SelectionButtonWidth - 4));
+        SelectionButtonY = Math.Max(4, top - 40);
+
+        OnPropertyChanged(nameof(HasTextSelection));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(CanCreateLink));
+        OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(SelectionButtonX));
+        OnPropertyChanged(nameof(SelectionButtonY));
+        CreateLinkCommand.NotifyCanExecuteChanged();
+        NotifyHighlight();
+    }
+
+    private async Task CreateLinkAsync()
+    {
+        if (Document is null)
+        {
+            return;
+        }
+
+        SentenceRecord anchor;
+        if (HasTextSelection && _pageChars.Count > 0)
+        {
+            var start = Math.Clamp(Math.Min(_selectionStart, _selectionEnd), 0, _pageChars.Count - 1);
+            var end = Math.Clamp(Math.Max(_selectionStart, _selectionEnd), 0, _pageChars.Count - 1);
+            var first = _pageChars[start];
+            var last = _pageChars[end];
+            var text = SelectionText.Trim();
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return;
+            }
+
+            anchor = await _documentStorage.AddAnchorAsync(new SentenceRecord
+            {
+                DocumentId = Document.Id,
+                PageNumber = CurrentPageNumber,
+                BlockId = first.Block.Id,
+                BlockOrder = first.Block.BlockOrder,
+                SentenceOrder = 1_000_000,
+                Text = text,
+                StartOffset = first.Offset,
+                EndOffset = last.Offset + 1,
+                TextHash = Convert.ToHexString(
+                    SHA256.HashData(Encoding.UTF8.GetBytes(text)))
+            });
+        }
+        else
+        {
+            anchor = SelectedSentence;
+        }
+
+        if (anchor is null)
+        {
+            return;
+        }
+
+        _contentNavigationService.NavigateTo(ContentNavigationConstant.LinkEditor,
+            new LinkEditorContext
+            {
+                SourceDocument = Document,
+                SourceSentence = anchor
+            });
+    }
+
+    public bool SelectSentenceAt(double x, double y)
+    {
+        var sentence = FindSentenceAt(x, y);
+        if (sentence is null)
+        {
+            return false;
+        }
+
+        SelectedSentence = sentence;
+        return true;
+    }
+
+    private void BuildSentenceAreas()
+    {
+        SentenceAreas.Clear();
+
+        if (CurrentPage is null || CurrentPage.Width <= 0 || CurrentPage.Height <= 0)
+        {
+            return;
+        }
+
+        var scaleX = PageDisplayWidth / CurrentPage.Width;
+        var scaleY = PageDisplayHeight / CurrentPage.Height;
+
+        foreach (var sentence in CurrentSentences)
+        {
+            var block = _blocks.FirstOrDefault(item => item.Id == sentence.BlockId)
+                        ?? _blocks.FirstOrDefault(item =>
+                            item.PageNumber == sentence.PageNumber &&
+                            item.BlockOrder == sentence.BlockOrder);
+
+            if (block is null || block.Text.Length == 0)
+            {
+                continue;
+            }
+
+            var start = Math.Clamp(sentence.StartOffset, 0, block.Text.Length);
+            var end = Math.Clamp(sentence.EndOffset, start, block.Text.Length);
+            var startRatio = start / (double)block.Text.Length;
+            var endRatio = end / (double)block.Text.Length;
+
+            SentenceAreas.Add(new SentenceHitArea
+            {
+                Sentence = sentence,
+                X = (block.X + block.Width * startRatio) * scaleX,
+                Y = (CurrentPage.Height - block.Y - block.Height) * scaleY,
+                Width = Math.Max(8, block.Width * (endRatio - startRatio) * scaleX),
+                Height = Math.Max(8, block.Height * scaleY)
+            });
+        }
+    }
+
     private void UpdateHighlight()
     {
         HasHighlight = false;
         OnPropertyChanged(nameof(HasHighlight));
 
+        if (HasTextSelection)
+        {
+            UpdateTextSelection();
+            return;
+        }
+
+        SelectionRects.Clear();
+
         if (SelectedSentence is null || CurrentPage is null)
         {
+            return;
+        }
+
+        var area = SentenceAreas.FirstOrDefault(item =>
+            item.Sentence.Id == SelectedSentence.Id);
+
+        if (area is not null)
+        {
+            HighlightX = area.X;
+            HighlightY = area.Y;
+            HighlightWidth = area.Width;
+            HighlightHeight = area.Height;
+            SelectionRects.Add(new SelectionRect
+            {
+                X = area.X,
+                Y = area.Y,
+                Width = area.Width,
+                Height = area.Height
+            });
+            UpdateSelectionButton(area);
+            HasHighlight = true;
+            NotifyHighlight();
             return;
         }
 
@@ -491,12 +914,45 @@ public class DocumentViewModel : ViewModelBase
 
         var scaleX = PageDisplayWidth / CurrentPage.Width;
         var scaleY = PageDisplayHeight / CurrentPage.Height;
-        HighlightX = block.X * scaleX;
-        HighlightY = (CurrentPage.Height - block.Y - block.Height) * scaleY;
-        HighlightWidth = block.Width * scaleX;
-        HighlightHeight = block.Height * scaleY;
-        HasHighlight = true;
+        var fallback = new SentenceHitArea
+        {
+            Sentence = SelectedSentence,
+            X = block.X * scaleX,
+            Y = (CurrentPage.Height - block.Y - block.Height) * scaleY,
+            Width = block.Width * scaleX,
+            Height = block.Height * scaleY
+        };
 
+        HighlightX = fallback.X;
+        HighlightY = fallback.Y;
+        HighlightWidth = fallback.Width;
+        HighlightHeight = fallback.Height;
+        SelectionRects.Add(new SelectionRect
+        {
+            X = fallback.X,
+            Y = fallback.Y,
+            Width = fallback.Width,
+            Height = fallback.Height
+        });
+        UpdateSelectionButton(fallback);
+        HasHighlight = true;
+        NotifyHighlight();
+    }
+
+    private void UpdateSelectionButton(SentenceHitArea area)
+    {
+        SelectionButtonX = Math.Clamp(
+            area.X + area.Width / 2 - SelectionButtonWidth / 2,
+            4,
+            Math.Max(4, PageDisplayWidth - SelectionButtonWidth - 4));
+        SelectionButtonY = Math.Max(4, area.Y - 40);
+
+        OnPropertyChanged(nameof(SelectionButtonX));
+        OnPropertyChanged(nameof(SelectionButtonY));
+    }
+
+    private void NotifyHighlight()
+    {
         OnPropertyChanged(nameof(HighlightX));
         OnPropertyChanged(nameof(HighlightY));
         OnPropertyChanged(nameof(HighlightWidth));
