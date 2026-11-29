@@ -1,13 +1,18 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using AvaloniaWebView;
 using InterPage.Library.Services;
+using InterPage.Services;
 using InterPage.Views;
 
 namespace InterPage;
@@ -21,10 +26,18 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        AvaloniaWebViewBuilder.Initialize(default);
-
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var webViewVersion = WebViewRuntimeChecker.GetVersion();
+            if (string.IsNullOrWhiteSpace(webViewVersion))
+            {
+                ShowWebViewRuntimeMissing(desktop);
+                base.OnFrameworkInitializationCompleted();
+                return;
+            }
+
+            AvaloniaWebViewBuilder.Initialize(default);
+
             var locator = new ServiceLocator();
             locator.Initialize();
 
@@ -51,6 +64,90 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void ShowWebViewRuntimeMissing(
+        IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        var window = new Window
+        {
+            Title = "需要安装 WebView2 Runtime",
+            Width = 560,
+            Height = 250,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            Background = Brushes.White
+        };
+
+        var openButton = new Button
+        {
+            Content = "打开 WebView2 下载页面",
+            Padding = new Avalonia.Thickness(14, 8),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        openButton.Click += (_, _) =>
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "https://developer.microsoft.com/microsoft-edge/webview2/",
+                    UseShellExecute = true
+                });
+            }
+            catch
+            {
+                // 没有默认浏览器时无法自动打开，用户可手动访问地址。
+            }
+        };
+
+        var exitButton = new Button
+        {
+            Content = "退出",
+            Padding = new Avalonia.Thickness(14, 8),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        exitButton.Click += (_, _) => window.Close();
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Children = { openButton, exitButton }
+        };
+
+        var panel = new StackPanel
+        {
+            Margin = new Avalonia.Thickness(28),
+            Spacing = 14,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "缺少 Microsoft Edge WebView2 Runtime",
+                    FontSize = 20,
+                    FontWeight = FontWeight.SemiBold
+                },
+                new TextBlock
+                {
+                    Text = "InterPage 使用 WebView2 显示 PDF。请先安装 WebView2 Runtime，然后重新打开应用。",
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = Brushes.DimGray
+                },
+                new TextBlock
+                {
+                    Text = "下载地址：https://developer.microsoft.com/microsoft-edge/webview2/",
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 12,
+                    Foreground = Brushes.Gray
+                },
+                buttons
+            }
+        };
+
+        window.Content = panel;
+        desktop.MainWindow = window;
+        window.Show();
     }
 
     private async void RunSmoke(ServiceLocator locator,

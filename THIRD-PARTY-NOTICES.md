@@ -101,11 +101,7 @@
 - 用途：导航、返回、翻页、缩放、搜索等全部图标
 - 说明：图标以 `MaterialIconKind` 枚举和 SVG Path 形式提供，不引入字体图标文件。
 
-### Reicon
-
-- 项目：https://github.com/dqev/reicon
-- 许可证：MIT
-- 状态：InterPage 当前未使用 Reicon；图标统一使用 Material.Icons.Avalonia。
+###
 
 ## 备注
 
