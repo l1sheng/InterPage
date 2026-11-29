@@ -40,7 +40,7 @@ public class DocumentViewModelTests
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation);
+        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation, TestFactory.CreateLinkSidebar());
         vm.SetParameter(new DocumentRecord { Id = 7, Title = "源", FilePath = "/tmp/source.pdf" });
         await vm.LoadAsync();
 
@@ -108,7 +108,7 @@ public class DocumentViewModelTests
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation);
+        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation, TestFactory.CreateLinkSidebar());
         vm.SetParameter(new DocumentRecord
         {
             Id = 7,
@@ -160,7 +160,7 @@ public class DocumentViewModelTests
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation);
+        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation, TestFactory.CreateLinkSidebar());
         vm.SetParameter(new DocumentRecord
         {
             Id = 7,
@@ -207,7 +207,7 @@ public class DocumentViewModelTests
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation);
+        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation, TestFactory.CreateLinkSidebar());
         vm.SetParameter(new DocumentRecord
         {
             Id = 7,
@@ -230,3 +230,4 @@ public class DocumentViewModelTests
         Assert.Equal(125, vm.ZoomPercent);
     }
 }
+

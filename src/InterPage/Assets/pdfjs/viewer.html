@@ -47,12 +47,16 @@ import * as pdfjsLib from './pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
 
 const params = new URLSearchParams(location.search);
+const docName = params.get('doc') === 'target' ? 'target' : 'source';
+const isTarget = docName === 'target';
 let pdfDoc = null;
 let currentPage = Math.max(1, Number(params.get('page') || '1'));
 let currentScale = 1.35;
 let renderToken = 0;
 let selectedText = '';
 let selectedPage = 1;
+let userAdjustedZoom = false;
+let resizeTimer = 0;
 
 const canvas = document.getElementById('canvas');
 const textLayer = document.getElementById('textLayer');
@@ -60,6 +64,9 @@ const pageBox = document.getElementById('page');
 const pageLabel = document.getElementById('pageLabel');
 const zoomLabel = document.getElementById('zoomLabel');
 const linkBtn = document.getElementById('linkBtn');
+if (isTarget) {
+  linkBtn.textContent = '完成关联';
+}
 const errorBox = document.getElementById('error');
 const viewer = document.getElementById('viewer');
 
@@ -92,7 +99,7 @@ viewer.addEventListener('wheel', event => {
 async function load() {
   try {
     pdfDoc = await pdfjsLib.getDocument({
-      url: './document.pdf',
+      url: `./${docName}.pdf`,
       cMapUrl: './cmaps/',
       cMapPacked: true,
       standardFontDataUrl: './standard_fonts/'
@@ -108,9 +115,17 @@ async function renderPage(number) {
   const target = Math.max(1, Math.min(pdfDoc.numPages, number));
   currentPage = target;
   pageLabel.textContent = `${target} / ${pdfDoc.numPages}`;
-  zoomLabel.textContent = `${Math.round(currentScale * 100)}%`;
 
   const page = await pdfDoc.getPage(target);
+  const baseViewport = page.getViewport({ scale: 1 });
+
+  // 默认按横向可用宽度铺满；用户手动缩放后不再自动改比例。
+  if (!userAdjustedZoom) {
+    const availableWidth = Math.max(120, viewer.clientWidth - 44);
+    currentScale = Math.max(0.2, Math.min(2.5, availableWidth / baseViewport.width));
+  }
+
+  zoomLabel.textContent = `${Math.round(currentScale * 100)}%`;
   const viewport = page.getViewport({ scale: currentScale });
   const token = ++renderToken;
 
@@ -163,9 +178,16 @@ async function goToPage(number) {
 }
 
 async function zoomBy(delta) {
+  userAdjustedZoom = true;
   currentScale = Math.max(0.75, Math.min(2.5, currentScale + delta));
   await renderPage(currentPage);
 }
+
+new ResizeObserver(() => {
+  if (!pdfDoc || userAdjustedZoom) return;
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => renderPage(currentPage), 120);
+}).observe(viewer);
 
 document.addEventListener('selectionchange', () => {
   window.setTimeout(updateSelection, 0);

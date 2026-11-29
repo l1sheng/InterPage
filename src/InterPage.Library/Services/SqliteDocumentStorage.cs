@@ -71,6 +71,15 @@ public class SqliteDocumentStorage : IDocumentStorage
             "select * from sentences where id = @sentenceId", new { sentenceId });
     }
 
+    public async Task<IReadOnlyList<SentenceRecord>> GetSentencesForDocumentAsync(int documentId)
+    {
+        using var connection = _database.CreateConnection();
+        var rows = await connection.QueryAsync<SentenceRecord>(
+            "select * from sentences where document_id = @documentId order by page_number, sentence_order",
+            new { documentId });
+        return rows.AsList();
+    }
+
     public async Task<IReadOnlyList<SentenceSearchResult>> SearchSentencesAsync(
         string keyword, int limit = 20)
     {

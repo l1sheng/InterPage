@@ -18,6 +18,7 @@ public sealed class PdfViewerServer : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly string _assetRoot;
     private string _documentPath;
+    private string _targetPath;
 
     public PdfViewerServer()
     {
@@ -35,6 +36,11 @@ public sealed class PdfViewerServer : IDisposable
     public void SetDocument(string filePath)
     {
         _documentPath = filePath;
+    }
+
+    public void SetTargetDocument(string filePath)
+    {
+        _targetPath = filePath;
     }
 
     private async Task AcceptLoopAsync()
@@ -87,15 +93,16 @@ public sealed class PdfViewerServer : IDisposable
                 }
 
                 var path = parts[1].Split('?', 2)[0];
-                if (path == "/document.pdf")
+                if (path is "/source.pdf" or "/document.pdf" or "/target.pdf")
                 {
-                    if (string.IsNullOrWhiteSpace(_documentPath) || !File.Exists(_documentPath))
+                    var documentPath = path == "/target.pdf" ? _targetPath : _documentPath;
+                    if (string.IsNullOrWhiteSpace(documentPath) || !File.Exists(documentPath))
                     {
                         await WriteResponseAsync(stream, 404, "text/plain", "Document not found"u8.ToArray());
                         return;
                     }
 
-                    var bytes = await File.ReadAllBytesAsync(_documentPath);
+                    var bytes = await File.ReadAllBytesAsync(documentPath);
                     await WriteResponseAsync(stream, 200, "application/pdf", bytes);
                     return;
                 }

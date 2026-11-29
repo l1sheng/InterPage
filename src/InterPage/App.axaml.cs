@@ -132,12 +132,6 @@ public partial class App : Application
             Console.WriteLine($"smoke page {i + 1}: {pages[i]} -> {title}");
         }
 
-        if (Environment.GetEnvironmentVariable("INTERPAGE_WEBVIEW_DEMO") == "1")
-        {
-            await Task.Delay(60000);
-            return;
-        }
-
         desktop.Shutdown();
     }
 

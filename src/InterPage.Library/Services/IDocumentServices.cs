@@ -19,6 +19,8 @@ public interface IDocumentStorage
 
     Task<IReadOnlyList<SentenceRecord>> GetSentencesAsync(int documentId, int pageNumber);
 
+    Task<IReadOnlyList<SentenceRecord>> GetSentencesForDocumentAsync(int documentId);
+
     Task<SentenceRecord> GetSentenceByIdAsync(int sentenceId);
 
     Task<IReadOnlyList<SentenceSearchResult>> SearchSentencesAsync(string keyword, int limit = 20);

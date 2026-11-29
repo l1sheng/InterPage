@@ -32,10 +32,12 @@ InterPage 是一个只在本地运行的 PDF 学习工具，面向有文本层�
 
 ### PDF 阅读器（PDF.js）
 
+- 文件名和路径显示在页面左上角
 - PDF.js 负责页面渲染和原生文字层
 - WebView2 承载 PDF.js 页面
 - 支持上一页/下一页
 - 支持 75%–250% 缩放
+- **打开文件或进入分屏时，页面默认按横向可用宽度铺满**
 - 支持 Ctrl + 滚轮缩放
 - 支持 PDF 原生文字选择、双击选词、三击选段、Ctrl+C 复制
 - 选中文字后，页面内显示“建立关联”按钮
@@ -45,8 +47,12 @@ InterPage 是一个只在本地运行的 PDF 学习工具，面向有文本层�
 ### 跨文档关联
 
 - 选中的任意文字可保存为锚点
-- 搜索目标文档中的句子/文字
-- 关系类型：解释 / 前置 / 例子 / 对比 / 引用
+- 点击“建立关联”后，**右侧栏打开候选文件面板，不新开页面/窗口**
+- 点击候选文件后，左侧当前文件 + 右侧目标文件双屏展示
+- 双屏时隐藏原文件目录栏，两个文件各占 50% 宽度
+- 目标文件不展示句子列表，用户直接在目标 PDF 中自由选择文字
+- 目标选区上方显示“完成关联”按钮
+- 关系类型在双屏顶部选择
 - 关联保存到 `sentence_links`
 - 文档页左侧显示已有关联
 - 点击关联跳到目标文档、页码、目标句子
@@ -108,6 +114,8 @@ InterPage/
 │   ├── InterPage/
 │   │   ├── Assets/pdfjs/          # 离线 PDF.js 资源
 │   │   ├── Views/                 # XAML 页面与极薄 code-behind
+│   │   │   ├── DocumentView       # PDF.js WebView + 左侧目录 + 右侧关联栏
+│   │   │   └── LinkSidebarView    # 候选文件/关系/备注
 │   │   ├── Services/              # 文件选择、导航、本地 PDF 静态服务
 │   │   ├── Converters/
 │   │   ├── ViewLocator.cs
@@ -160,6 +168,7 @@ DocumentView
 
 - `InterPage.Library` 不引用 Avalonia，负责业务、PDF 文本、SQLite、图谱和 ViewModel
 - `InterPage` 负责 Views、导航实现、文件对话框、PDF.js WebView、图标和转换器
+- `DocumentView` 负责源/目标双 WebView；`LinkSidebarViewModel` 负责候选文件、关系、备注和保存目标选区
 - 所有业务能力通过 `IXxx` 接口注入，`ServiceLocator` 统一注册
 - `ViewModelBase.SetParameter` 负责页面参数传递
 - `IContentNavigationService` + `MainViewModel.ContentStack` 维护页面返回栈

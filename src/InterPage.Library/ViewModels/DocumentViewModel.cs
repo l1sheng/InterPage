@@ -21,6 +21,7 @@ public class DocumentViewModel : ViewModelBase
     private readonly IPdfDocumentReader _documentReader;
     private readonly ISentenceLinkStorage _linkStorage;
     private readonly IContentNavigationService _contentNavigationService;
+    private readonly LinkSidebarViewModel _linkSidebar;
 
     private DocumentRecord _document;
     private IReadOnlyList<DocumentPageRecord> _pages = Array.Empty<DocumentPageRecord>();
@@ -47,13 +48,16 @@ public class DocumentViewModel : ViewModelBase
         IPdfPageRenderer pageRenderer,
         IPdfDocumentReader documentReader,
         ISentenceLinkStorage linkStorage,
-        IContentNavigationService contentNavigationService)
+        IContentNavigationService contentNavigationService,
+        LinkSidebarViewModel linkSidebar)
     {
         _documentStorage = documentStorage;
         _pageRenderer = pageRenderer;
         _documentReader = documentReader;
         _linkStorage = linkStorage;
         _contentNavigationService = contentNavigationService;
+        _linkSidebar = linkSidebar;
+        _linkSidebar.Saved += (_, _) => _ = RefreshLinksAsync();
 
         PreviousPageCommand = new AsyncRelayCommand(GoPreviousAsync, () => CanGoPrevious);
         NextPageCommand = new AsyncRelayCommand(GoNextAsync, () => CanGoNext);
@@ -89,6 +93,8 @@ public class DocumentViewModel : ViewModelBase
     public ObservableCollection<SelectionRect> SelectionRects { get; } = new();
 
     public ObservableCollection<SentenceLinkView> Links { get; } = new();
+
+    public LinkSidebarViewModel LinkSidebar => _linkSidebar;
 
     public byte[] PageImage
     {
@@ -797,12 +803,7 @@ public class DocumentViewModel : ViewModelBase
                 SHA256.HashData(Encoding.UTF8.GetBytes(text.Trim())))
         });
 
-        _contentNavigationService.NavigateTo(ContentNavigationConstant.LinkEditor,
-            new LinkEditorContext
-            {
-                SourceDocument = Document,
-                SourceSentence = anchor
-            });
+        await _linkSidebar.OpenAsync(Document, anchor);
     }
 
     private async Task CreateLinkAsync()
@@ -849,12 +850,7 @@ public class DocumentViewModel : ViewModelBase
             return;
         }
 
-        _contentNavigationService.NavigateTo(ContentNavigationConstant.LinkEditor,
-            new LinkEditorContext
-            {
-                SourceDocument = Document,
-                SourceSentence = anchor
-            });
+        await _linkSidebar.OpenAsync(Document, anchor);
     }
 
     public bool SelectSentenceAt(double x, double y)

@@ -48,6 +48,14 @@ internal static class TestFactory
             Substitute.For<IPdfPageRenderer>(),
             Substitute.For<IPdfDocumentReader>(),
             Substitute.For<ISentenceLinkStorage>(),
-            Substitute.For<IContentNavigationService>());
+            Substitute.For<IContentNavigationService>(),
+            CreateLinkSidebar());
+    }
+
+    public static LinkSidebarViewModel CreateLinkSidebar()
+    {
+        return new LinkSidebarViewModel(
+            Substitute.For<IDocumentStorage>(),
+            Substitute.For<ISentenceLinkStorage>());
     }
 }

@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:InterPage.Library.ViewModels"
+             xmlns:models="using:InterPage.Library.Models"
+             xmlns:material="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="InterPage.Views.LinkSidebarView"
+             x:DataType="vm:LinkSidebarViewModel">
+    <Border Background="{DynamicResource SidebarBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1,0,0,0"
+            Padding="14">
+        <Grid RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="3">
+                    <TextBlock Text="建立关联" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding StatusText}" Classes="caption" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Command="{Binding CancelCommand}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="6"
+                        FocusAdorner="{x:Null}">
+                    <material:MaterialIcon Kind="Close" Width="16" Height="16" />
+                </Button>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1"
+                          Margin="0,12,0,0"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="10">
+                    <Border Classes="card" Padding="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="源选区" Classes="caption" />
+                            <TextBlock Text="{Binding SourceTitle}" FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding SourceText}" FontSize="12"
+                                       TextWrapping="Wrap"
+                                       MaxHeight="80"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="候选文件" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock Text="点击文件后进入双屏，在目标 PDF 中自由选择文字"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   TextWrapping="Wrap" />
+                        <ListBox ItemsSource="{Binding CandidateDocuments}"
+                                 SelectedItem="{Binding SelectedCandidateDocument, Mode=TwoWay}"
+                                 MaxHeight="260"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 Background="{DynamicResource SurfaceBrush}"
+                                 BorderThickness="0"
+                                 CornerRadius="8">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:DocumentRecord">
+                                    <StackPanel Spacing="1" Margin="2">
+                                        <TextBlock Text="{Binding Title}" FontSize="12"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding FileName}" FontSize="10"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="Auto,*,Auto,*">
+                        <TextBlock Text="关系" Classes="caption" VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding RelationTypes}"
+                                  SelectedItem="{Binding SelectedRelationType, Mode=TwoWay}"
+                                  MinWidth="90" />
+                        <TextBlock Grid.Column="2" Text="备注" Classes="caption"
+                                   VerticalAlignment="Center" Margin="12,0,8,0" />
+                        <TextBox Grid.Column="3" Text="{Binding Note, Mode=TwoWay}"
+                                 Watermark="可选" FontSize="11" />
+                    </Grid>
+
+                    <Button Content="取消"
+                            Command="{Binding CancelCommand}"
+                            HorizontalAlignment="Left"
+                            Padding="12,7"
+                            Background="{DynamicResource SurfaceBrush}"
+                            BorderThickness="0"
+                            CornerRadius="8" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

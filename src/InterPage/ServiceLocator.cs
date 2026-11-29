@@ -26,6 +26,7 @@ public class ServiceLocator
     public SearchViewModel SearchViewModel => _provider.GetRequiredService<SearchViewModel>();
     public StatisticsViewModel StatisticsViewModel => _provider.GetRequiredService<StatisticsViewModel>();
     public SettingsViewModel SettingsViewModel => _provider.GetRequiredService<SettingsViewModel>();
+    public LinkSidebarViewModel LinkSidebarViewModel => _provider.GetRequiredService<LinkSidebarViewModel>();
     public LinkEditorViewModel LinkEditorViewModel => _provider.GetRequiredService<LinkEditorViewModel>();
 
     public IRootNavigationService RootNavigationService => _provider.GetRequiredService<IRootNavigationService>();
@@ -47,6 +48,7 @@ public class ServiceLocator
         services.AddSingleton<SearchViewModel>();
         services.AddSingleton<StatisticsViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<LinkSidebarViewModel>();
         services.AddSingleton<LinkEditorViewModel>();
 
         services.AddSingleton<IDatabase, SqliteDatabase>();
