@@ -1,9 +1,15 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Linq;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Transformation;
+using Avalonia.Threading;
 using AvaloniaWebView;
 using InterPage.Library.Models;
 using InterPage.Library.ViewModels;
@@ -18,6 +24,7 @@ public partial class DocumentView : UserControl
     private WebView _targetWebView;
     private bool _syncingPageFromWeb;
     private DocumentRecord _pendingTargetDocument;
+    private DispatcherTimer _sidebarHideTimer;
 
     public DocumentView()
     {
@@ -51,6 +58,8 @@ public partial class DocumentView : UserControl
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.LinkSidebar.TargetSelected -= OnTargetSelected;
             _viewModel.LinkSidebar.PropertyChanged -= OnLinkSidebarPropertyChanged;
+            _viewModel.AnchorAnnotations.CollectionChanged -= OnSourceAnchorsChanged;
+            _viewModel.LinkSidebar.TargetAnchors.CollectionChanged -= OnTargetAnchorsChanged;
         }
 
         _viewModel = DataContext as DocumentViewModel;
@@ -59,11 +68,70 @@ public partial class DocumentView : UserControl
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.LinkSidebar.TargetSelected += OnTargetSelected;
             _viewModel.LinkSidebar.PropertyChanged += OnLinkSidebarPropertyChanged;
+            _viewModel.AnchorAnnotations.CollectionChanged += OnSourceAnchorsChanged;
+            _viewModel.LinkSidebar.TargetAnchors.CollectionChanged += OnTargetAnchorsChanged;
         }
 
         LoadDocumentIntoWebView();
         LoadTargetIntoWebView();
         UpdateSplitLayout();
+        UpdateSidebarAnimation();
+        SendSourceAnchors();
+        SendTargetAnchors();
+    }
+
+    private void OnSourceAnchorsChanged(object sender, NotifyCollectionChangedEventArgs e)
+        => SendSourceAnchors();
+
+    private void OnTargetAnchorsChanged(object sender, NotifyCollectionChangedEventArgs e)
+        => SendTargetAnchors();
+
+    private async void SendSourceAnchors()
+    {
+        if (_webView is null || !_webView.IsLoaded || _viewModel is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await SendAnchorsAsync(_webView, _viewModel.AnchorAnnotations);
+        }
+        catch
+        {
+            // 页面尚未完成加载时忽略，page 消息会再次触发。
+        }
+    }
+
+    private async void SendTargetAnchors()
+    {
+        if (_targetWebView is null || !_targetWebView.IsLoaded || _viewModel is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await SendAnchorsAsync(_targetWebView, _viewModel.LinkSidebar.TargetAnchors);
+        }
+        catch
+        {
+            // 页面尚未完成加载时忽略，page 消息会再次触发。
+        }
+    }
+
+    private static async System.Threading.Tasks.Task SendAnchorsAsync(
+        WebView webView, IEnumerable<LinkAnchorAnnotation> anchors)
+    {
+        var payload = anchors.Select(anchor => new
+        {
+            sentenceId = anchor.SentenceId,
+            page = anchor.PageNumber,
+            text = anchor.Text
+        });
+
+        var json = JsonSerializer.Serialize(payload);
+        await webView.ExecuteScriptAsync($"window.setAnchors({json});");
     }
 
     private void OnLinkSidebarPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -72,6 +140,46 @@ public partial class DocumentView : UserControl
         {
             UpdateSplitLayout();
         }
+
+        if (e.PropertyName == nameof(LinkSidebarViewModel.IsSidebarVisible))
+        {
+            UpdateSidebarAnimation();
+        }
+    }
+
+    private void UpdateSidebarAnimation()
+    {
+        var host = this.FindControl<Border>("LinkSidebarHost");
+        if (host is null)
+        {
+            return;
+        }
+
+        _sidebarHideTimer?.Stop();
+
+        if (_viewModel?.LinkSidebar.IsSidebarVisible == true)
+        {
+            host.IsVisible = true;
+            host.Opacity = 1;
+            host.RenderTransform = TransformOperations.Parse("translateX(0px)");
+            return;
+        }
+
+        host.Opacity = 0;
+        host.RenderTransform = TransformOperations.Parse("translateX(24px)");
+        _sidebarHideTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(220)
+        };
+        _sidebarHideTimer.Tick += (_, _) =>
+        {
+            _sidebarHideTimer.Stop();
+            if (_viewModel?.LinkSidebar.IsSidebarVisible != true)
+            {
+                host.IsVisible = false;
+            }
+        };
+        _sidebarHideTimer.Start();
     }
 
     private void UpdateSplitLayout()
@@ -176,6 +284,14 @@ public partial class DocumentView : UserControl
                         _syncingPageFromWeb = true;
                         _viewModel.SetPageFromWeb(pageElement.GetInt32());
                         _syncingPageFromWeb = false;
+                        SendSourceAnchors();
+                    }
+                    break;
+
+                case "anchor-click" when root.TryGetProperty("sentenceId", out var anchorId):
+                    if (_viewModel is not null)
+                    {
+                        _ = _viewModel.ShowLinksForSentenceAsync(anchorId.GetInt32());
                     }
                     break;
 
@@ -206,8 +322,26 @@ public partial class DocumentView : UserControl
 
             using var document = JsonDocument.Parse(e.Message);
             var root = document.RootElement;
-            if (root.TryGetProperty("type", out var type) &&
-                type.GetString() == "create-link" &&
+            if (!root.TryGetProperty("type", out var type))
+            {
+                return;
+            }
+
+            if (type.GetString() == "page")
+            {
+                SendTargetAnchors();
+                return;
+            }
+
+            if (type.GetString() == "anchor-click" &&
+                root.TryGetProperty("sentenceId", out var anchorId) &&
+                _viewModel is not null)
+            {
+                _ = _viewModel.ShowLinksForSentenceAsync(anchorId.GetInt32());
+                return;
+            }
+
+            if (type.GetString() == "create-link" &&
                 root.TryGetProperty("text", out var textElement) &&
                 root.TryGetProperty("page", out var pageElement) &&
                 _viewModel is not null)
@@ -227,15 +361,6 @@ public partial class DocumentView : UserControl
         if (e.Key == Key.Enter && DataContext is DocumentViewModel viewModel)
         {
             viewModel.SearchCommand.Execute(null);
-        }
-    }
-
-    private void OnLinkClick(object sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        if (sender is Control { DataContext: SentenceLinkView link } &&
-            DataContext is DocumentViewModel viewModel)
-        {
-            viewModel.OpenLinkCommand.Execute(link);
         }
     }
 }

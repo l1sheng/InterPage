@@ -40,7 +40,7 @@
         <Border Grid.Row="1" Grid.Column="0"
                 IsVisible="{Binding !LinkSidebar.IsSplitView}"
                 Background="{DynamicResource SidebarBrush}" Padding="14">
-            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                 <StackPanel Spacing="4" Margin="4,4,4,12">
                     <TextBlock Text="目录" FontSize="11" FontWeight="SemiBold"
                                LetterSpacing="1.2"
@@ -107,37 +107,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <StackPanel Grid.Row="4" Margin="4,10,4,0" Spacing="4">
-                    <TextBlock Text="已有关联" FontSize="11" FontWeight="SemiBold"
-                               LetterSpacing="1.2"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                    <ListBox ItemsSource="{Binding Links}"
-                             MaxHeight="130"
-                             Background="Transparent"
-                             BorderThickness="0">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="models:SentenceLinkView">
-                                <Button Click="OnLinkClick"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        Padding="4,5"
-                                        HorizontalContentAlignment="Left">
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{Binding DisplayText}"
-                                                   FontSize="10"
-                                                   Foreground="{DynamicResource AccentBrush}" />
-                                        <TextBlock Text="{Binding ToText}"
-                                                   FontSize="11"
-                                                   TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                    </StackPanel>
-                                </Button>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </StackPanel>
-
-                <TextBlock Grid.Row="5"
+                <TextBlock Grid.Row="4"
                            Text="{Binding StatusText}"
                            Classes="caption"
                            TextWrapping="Wrap"
@@ -152,10 +122,23 @@
                          CornerRadius="12"
                          ClipToBounds="True" />
 
-        <Border Grid.Row="1"
+        <Border x:Name="LinkSidebarHost"
+                Grid.Row="1"
                 Grid.Column="2"
                 Width="320"
-                IsVisible="{Binding LinkSidebar.IsSidebarVisible}">
+                IsVisible="False"
+                Opacity="0"
+                RenderTransform="translateX(24px)">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity"
+                                      Duration="0:0:0.18"
+                                      Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform"
+                                                   Duration="0:0:0.22"
+                                                   Easing="CubicEaseOut" />
+                </Transitions>
+            </Border.Transitions>
             <ContentControl Content="{Binding LinkSidebar}" />
         </Border>
 

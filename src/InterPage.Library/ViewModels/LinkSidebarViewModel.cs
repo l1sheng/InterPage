@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using InterPage.Library.Helpers;
 using InterPage.Library.Models;
 using InterPage.Library.Services;
 
@@ -29,7 +30,10 @@ public class LinkSidebarViewModel : ViewModelBase
     private string _statusText = "选择一个候选文件";
     private bool _isOpen;
     private bool _isSplitView;
+    private bool _isExistingLinksMode;
     private bool _isBusy;
+    private string _existingSentenceText = string.Empty;
+    private string _sidebarTitle = "建立关联";
 
     public LinkSidebarViewModel(IDocumentStorage documentStorage,
         ISentenceLinkStorage linkStorage)
@@ -43,7 +47,13 @@ public class LinkSidebarViewModel : ViewModelBase
 
     public event EventHandler<DocumentRecord> TargetSelected;
 
+    public event EventHandler<SentenceLinkView> LinkActivated;
+
     public ObservableCollection<DocumentRecord> CandidateDocuments { get; } = new();
+
+    public ObservableCollection<SentenceLinkView> ExistingLinks { get; } = new();
+
+    public ObservableCollection<LinkAnchorAnnotation> TargetAnchors { get; } = new();
 
     public IReadOnlyList<string> RelationTypes { get; } = new[]
     {
@@ -148,6 +158,24 @@ public class LinkSidebarViewModel : ViewModelBase
 
     public bool IsSidebarVisible => IsOpen && !IsSplitView;
 
+    public bool IsExistingLinksMode
+    {
+        get => _isExistingLinksMode;
+        private set => SetProperty(ref _isExistingLinksMode, value);
+    }
+
+    public string ExistingSentenceText
+    {
+        get => _existingSentenceText;
+        private set => SetProperty(ref _existingSentenceText, value);
+    }
+
+    public string SidebarTitle
+    {
+        get => _sidebarTitle;
+        private set => SetProperty(ref _sidebarTitle, value);
+    }
+
     public bool IsBusy
     {
         get => _isBusy;
@@ -164,7 +192,10 @@ public class LinkSidebarViewModel : ViewModelBase
         SourceSentence = sourceSentence;
         SelectedCandidateDocument = null;
         TargetDocument = null;
+        ExistingLinks.Clear();
         CandidateDocuments.Clear();
+        IsExistingLinksMode = false;
+        SidebarTitle = "建立关联";
         Note = string.Empty;
         IsSplitView = false;
         IsOpen = true;
@@ -197,10 +228,86 @@ public class LinkSidebarViewModel : ViewModelBase
     {
         IsOpen = false;
         IsSplitView = false;
+        IsExistingLinksMode = false;
         CandidateDocuments.Clear();
+        ExistingLinks.Clear();
+        TargetAnchors.Clear();
         SelectedCandidateDocument = null;
         TargetDocument = null;
         StatusText = "已取消关联";
+    }
+
+    public async Task OpenExistingLinksAsync(int sentenceId)
+    {
+        var sentence = await _documentStorage.GetSentenceByIdAsync(sentenceId);
+        if (sentence is null)
+        {
+            return;
+        }
+
+        ExistingSentenceText = sentence.Text;
+        ExistingLinks.Clear();
+        IsExistingLinksMode = true;
+        SidebarTitle = "本句关联";
+        IsOpen = true;
+        IsSplitView = false;
+        SourceDocument = null;
+        SourceSentence = null;
+        TargetDocument = null;
+
+        foreach (var link in await _linkStorage.GetForSentenceAsync(sentenceId))
+        {
+            var incoming = link.ToSentenceId == sentenceId;
+            if (incoming)
+            {
+                link.OtherDocumentId = link.FromDocumentId;
+                link.OtherSentenceId = link.FromSentenceId;
+                link.OtherDocumentTitle = link.FromDocumentTitle;
+                link.OtherPageNumber = link.FromPageNumber;
+                link.OtherText = link.FromText;
+            }
+            else
+            {
+                link.OtherDocumentId = link.ToDocumentId;
+                link.OtherSentenceId = link.ToSentenceId;
+                link.OtherDocumentTitle = link.ToDocumentTitle;
+                link.OtherPageNumber = link.ToPageNumber;
+                link.OtherText = link.ToText;
+            }
+
+            ExistingLinks.Add(link);
+        }
+
+        StatusText = ExistingLinks.Count == 0
+            ? "该句子还没有关联"
+            : $"该句子有 {ExistingLinks.Count} 条关联";
+    }
+
+    public void ActivateLink(SentenceLinkView link)
+    {
+        LinkActivated?.Invoke(this, link);
+    }
+
+    public async Task DeleteLinkAsync(SentenceLinkView link)
+    {
+        if (link is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _linkStorage.DeleteAsync(link.Id);
+            ExistingLinks.Remove(link);
+            StatusText = ExistingLinks.Count == 0
+                ? "关联已删除，当前句子没有其他关联"
+                : $"关联已删除，还剩 {ExistingLinks.Count} 条";
+            Saved?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception exception)
+        {
+            StatusText = "删除失败：" + exception.Message;
+        }
     }
 
     public async Task CompleteWithTargetSelectionAsync(string text, int pageNumber)
@@ -255,13 +362,20 @@ public class LinkSidebarViewModel : ViewModelBase
         }
     }
 
-    private Task OpenTargetAsync(DocumentRecord document)
+    private async Task OpenTargetAsync(DocumentRecord document)
     {
         TargetDocument = document;
         IsOpen = false;
         IsSplitView = true;
         StatusText = "在右侧目标 PDF 中选择文字";
+
+        TargetAnchors.Clear();
+        foreach (var anchor in LinkAnnotationBuilder.Build(
+                     await _linkStorage.GetForDocumentAsync(document.Id), document.Id))
+        {
+            TargetAnchors.Add(anchor);
+        }
+
         TargetSelected?.Invoke(this, document);
-        return Task.CompletedTask;
     }
 }

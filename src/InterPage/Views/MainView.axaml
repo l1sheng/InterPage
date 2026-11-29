@@ -127,10 +127,6 @@
                         Padding="12"
                         BoxShadow="0 6 18 0 #08000000">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="M5 完成"
-                                   FontSize="11"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource AccentBrush}" />
                         <TextBlock Text="本地 PDF 知识库 · 搜索 / 统计 / 设置"
                                    FontSize="10"
                                    Foreground="{DynamicResource TextMutedBrush}"

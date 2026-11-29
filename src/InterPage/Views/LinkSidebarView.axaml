@@ -12,7 +12,7 @@
         <Grid RowDefinitions="Auto,*">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="3">
-                    <TextBlock Text="建立关联" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding SidebarTitle}" FontSize="18" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding StatusText}" Classes="caption" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="1"
@@ -29,68 +29,139 @@
                           Margin="0,12,0,0"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="10">
-                    <Border Classes="card" Padding="12">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="源选区" Classes="caption" />
-                            <TextBlock Text="{Binding SourceTitle}" FontSize="11"
-                                       Foreground="{DynamicResource TextMutedBrush}" />
-                            <TextBlock Text="{Binding SourceText}" FontSize="12"
-                                       TextWrapping="Wrap"
-                                       MaxHeight="80"
-                                       TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                    </Border>
+                <Grid>
+                    <!-- 已有链接模式 -->
+                    <StackPanel Spacing="10" IsVisible="{Binding IsExistingLinksMode}">
+                        <Border Classes="card" Padding="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="当前句子" Classes="caption" />
+                                <TextBlock Text="{Binding ExistingSentenceText}" FontSize="12"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
 
-                    <StackPanel Spacing="5">
-                        <TextBlock Text="候选文件" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextMutedBrush}" />
-                        <TextBlock Text="点击文件后进入双屏，在目标 PDF 中自由选择文字"
-                                   FontSize="10"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   TextWrapping="Wrap" />
-                        <ListBox ItemsSource="{Binding CandidateDocuments}"
-                                 SelectedItem="{Binding SelectedCandidateDocument, Mode=TwoWay}"
-                                 MaxHeight="260"
-                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                 Background="{DynamicResource SurfaceBrush}"
-                                 BorderThickness="0"
-                                 CornerRadius="8">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="models:DocumentRecord">
-                                    <StackPanel Spacing="1" Margin="2">
-                                        <TextBlock Text="{Binding Title}" FontSize="12"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding FileName}" FontSize="10"
-                                                   Foreground="{DynamicResource TextMutedBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="已有双向关联" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                            <ListBox ItemsSource="{Binding ExistingLinks}"
+                                     MaxHeight="420"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     Background="{DynamicResource SurfaceBrush}"
+                                     BorderThickness="0"
+                                     CornerRadius="8">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:SentenceLinkView">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Button Grid.Column="0"
+                                                    Click="OnExistingLinkClick"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Padding="5"
+                                                    HorizontalContentAlignment="Left">
+                                                <StackPanel Spacing="3">
+                                                    <TextBlock Text="{Binding RelationType}"
+                                                               FontSize="10"
+                                                               Foreground="{DynamicResource AccentBrush}" />
+                                                    <TextBlock Text="{Binding BidirectionalDisplayText}"
+                                                               FontSize="10"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
+                                                               TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding OtherText}"
+                                                               FontSize="11"
+                                                               TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Grid.Column="1"
+                                                    Click="OnDeleteLinkClick"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Padding="7,5"
+                                                    VerticalAlignment="Top"
+                                                    ToolTip.Tip="删除关联">
+                                                <material:MaterialIcon Kind="Delete"
+                                                                       Width="15"
+                                                                       Height="15"
+                                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+
+                        <Button Content="关闭"
+                                Command="{Binding CancelCommand}"
+                                HorizontalAlignment="Left"
+                                Padding="12,7"
+                                Background="{DynamicResource SurfaceBrush}"
+                                BorderThickness="0"
+                                CornerRadius="8" />
                     </StackPanel>
 
-                    <Grid ColumnDefinitions="Auto,*,Auto,*">
-                        <TextBlock Text="关系" Classes="caption" VerticalAlignment="Center"
-                                   Margin="0,0,8,0" />
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding RelationTypes}"
-                                  SelectedItem="{Binding SelectedRelationType, Mode=TwoWay}"
-                                  MinWidth="90" />
-                        <TextBlock Grid.Column="2" Text="备注" Classes="caption"
-                                   VerticalAlignment="Center" Margin="12,0,8,0" />
-                        <TextBox Grid.Column="3" Text="{Binding Note, Mode=TwoWay}"
-                                 Watermark="可选" FontSize="11" />
-                    </Grid>
+                    <!-- 新建关联模式 -->
+                    <StackPanel Spacing="10" IsVisible="{Binding !IsExistingLinksMode}">
+                        <Border Classes="card" Padding="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="源选区" Classes="caption" />
+                                <TextBlock Text="{Binding SourceTitle}" FontSize="11"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding SourceText}" FontSize="12"
+                                           TextWrapping="Wrap"
+                                           MaxHeight="80"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
 
-                    <Button Content="取消"
-                            Command="{Binding CancelCommand}"
-                            HorizontalAlignment="Left"
-                            Padding="12,7"
-                            Background="{DynamicResource SurfaceBrush}"
-                            BorderThickness="0"
-                            CornerRadius="8" />
-                </StackPanel>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="候选文件" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="点击文件后进入双屏，在目标 PDF 中自由选择文字"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextWrapping="Wrap" />
+                            <ListBox ItemsSource="{Binding CandidateDocuments}"
+                                     SelectedItem="{Binding SelectedCandidateDocument, Mode=TwoWay}"
+                                     MaxHeight="300"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     Background="{DynamicResource SurfaceBrush}"
+                                     BorderThickness="0"
+                                     CornerRadius="8">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:DocumentRecord">
+                                        <StackPanel Spacing="1" Margin="2">
+                                            <TextBlock Text="{Binding Title}" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding FileName}" FontSize="10"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="Auto,*,Auto,*">
+                            <TextBlock Text="关系" Classes="caption" VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <ComboBox Grid.Column="1"
+                                      ItemsSource="{Binding RelationTypes}"
+                                      SelectedItem="{Binding SelectedRelationType, Mode=TwoWay}"
+                                      MinWidth="90" />
+                            <TextBlock Grid.Column="2" Text="备注" Classes="caption"
+                                       VerticalAlignment="Center" Margin="12,0,8,0" />
+                            <TextBox Grid.Column="3" Text="{Binding Note, Mode=TwoWay}"
+                                     Watermark="可选" FontSize="11" />
+                        </Grid>
+
+                        <Button Content="取消"
+                                Command="{Binding CancelCommand}"
+                                HorizontalAlignment="Left"
+                                Padding="12,7"
+                                Background="{DynamicResource SurfaceBrush}"
+                                BorderThickness="0"
+                                CornerRadius="8" />
+                    </StackPanel>
+                </Grid>
             </ScrollViewer>
         </Grid>
     </Border>

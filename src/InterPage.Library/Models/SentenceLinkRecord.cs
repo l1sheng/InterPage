@@ -31,7 +31,13 @@ public class SentenceLinkView
 
     public string ToText { get; set; } = string.Empty;
 
+    public int FromDocumentId { get; set; }
+
     public int ToDocumentId { get; set; }
+
+    public string FromDocumentTitle { get; set; } = string.Empty;
+
+    public int FromPageNumber { get; set; }
 
     public string ToDocumentTitle { get; set; } = string.Empty;
 
@@ -42,6 +48,20 @@ public class SentenceLinkView
     public string Note { get; set; } = string.Empty;
 
     public string DisplayText => $"{RelationType} · {ToDocumentTitle} · 第 {ToPageNumber} 页";
+
+    public string BidirectionalDisplayText =>
+        $"{FromDocumentTitle} · 第 {FromPageNumber} 页  ↔  {ToDocumentTitle} · 第 {ToPageNumber} 页";
+
+    /// <summary>当前句子所在的一端确定后，另一端用于跳转。</summary>
+    public int OtherDocumentId { get; set; }
+
+    public int OtherSentenceId { get; set; }
+
+    public string OtherDocumentTitle { get; set; } = string.Empty;
+
+    public int OtherPageNumber { get; set; }
+
+    public string OtherText { get; set; } = string.Empty;
 }
 
 public class SentenceSearchResult

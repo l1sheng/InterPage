@@ -37,6 +37,9 @@ public class SqliteSentenceLinkStorage : ISentenceLinkStorage
                    l.to_sentence_id,
                    fs.text as from_text,
                    ts.text as to_text,
+                   fs.document_id as from_document_id,
+                   fd.title as from_document_title,
+                   fs.page_number as from_page_number,
                    ts.document_id as to_document_id,
                    td.title as to_document_title,
                    ts.page_number as to_page_number,
@@ -45,10 +48,39 @@ public class SqliteSentenceLinkStorage : ISentenceLinkStorage
             from sentence_links l
             join sentences fs on fs.id = l.from_sentence_id
             join sentences ts on ts.id = l.to_sentence_id
+            join documents fd on fd.id = fs.document_id
             join documents td on td.id = ts.document_id
             where fs.document_id = @documentId or ts.document_id = @documentId
             order by l.id desc
             """, new { documentId });
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<SentenceLinkView>> GetForSentenceAsync(int sentenceId)
+    {
+        using var connection = _database.CreateConnection();
+        var rows = await connection.QueryAsync<SentenceLinkView>("""
+            select l.id,
+                   l.from_sentence_id,
+                   l.to_sentence_id,
+                   fs.text as from_text,
+                   ts.text as to_text,
+                   fs.document_id as from_document_id,
+                   fd.title as from_document_title,
+                   fs.page_number as from_page_number,
+                   ts.document_id as to_document_id,
+                   td.title as to_document_title,
+                   ts.page_number as to_page_number,
+                   l.relation_type,
+                   l.note
+            from sentence_links l
+            join sentences fs on fs.id = l.from_sentence_id
+            join sentences ts on ts.id = l.to_sentence_id
+            join documents fd on fd.id = fs.document_id
+            join documents td on td.id = ts.document_id
+            where l.from_sentence_id = @sentenceId or l.to_sentence_id = @sentenceId
+            order by l.id desc
+            """, new { sentenceId });
         return rows.AsList();
     }
 

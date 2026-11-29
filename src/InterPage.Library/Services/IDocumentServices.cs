@@ -45,6 +45,8 @@ public interface ISentenceLinkStorage
 
     Task<IReadOnlyList<SentenceLinkView>> GetForDocumentAsync(int documentId);
 
+    Task<IReadOnlyList<SentenceLinkView>> GetForSentenceAsync(int sentenceId);
+
     Task DeleteAsync(int id);
 }
 

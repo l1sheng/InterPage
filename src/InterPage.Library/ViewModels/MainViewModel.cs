@@ -30,6 +30,7 @@ public class MainViewModel : ViewModelBase
             if (SetProperty(ref _currentContent, value))
             {
                 OnPropertyChanged(nameof(CanGoBack));
+                (GoBackCommand as RelayCommand)?.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(PageTitle));
                 OnPropertyChanged(nameof(CurrentMenuKey));
                 ApplySidebarForContent(value);

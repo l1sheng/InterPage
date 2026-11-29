@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using InterPage.Library.Helpers;
 using InterPage.Library.Models;
 using InterPage.Library.Services;
 
@@ -58,6 +59,11 @@ public class DocumentViewModel : ViewModelBase
         _contentNavigationService = contentNavigationService;
         _linkSidebar = linkSidebar;
         _linkSidebar.Saved += (_, _) => _ = RefreshLinksAsync();
+        _linkSidebar.LinkActivated += (_, link) =>
+        {
+            _linkSidebar.Close();
+            _ = OpenLinkAsync(link);
+        };
 
         PreviousPageCommand = new AsyncRelayCommand(GoPreviousAsync, () => CanGoPrevious);
         NextPageCommand = new AsyncRelayCommand(GoNextAsync, () => CanGoNext);
@@ -93,6 +99,8 @@ public class DocumentViewModel : ViewModelBase
     public ObservableCollection<SelectionRect> SelectionRects { get; } = new();
 
     public ObservableCollection<SentenceLinkView> Links { get; } = new();
+
+    public ObservableCollection<LinkAnchorAnnotation> AnchorAnnotations { get; } = new();
 
     public LinkSidebarViewModel LinkSidebar => _linkSidebar;
 
@@ -368,8 +376,36 @@ public class DocumentViewModel : ViewModelBase
         Links.Clear();
         foreach (var link in await _linkStorage.GetForDocumentAsync(Document.Id))
         {
+            if (link.ToDocumentId == Document.Id)
+            {
+                link.OtherDocumentId = link.FromDocumentId;
+                link.OtherSentenceId = link.FromSentenceId;
+                link.OtherDocumentTitle = link.FromDocumentTitle;
+                link.OtherPageNumber = link.FromPageNumber;
+                link.OtherText = link.FromText;
+            }
+            else
+            {
+                link.OtherDocumentId = link.ToDocumentId;
+                link.OtherSentenceId = link.ToSentenceId;
+                link.OtherDocumentTitle = link.ToDocumentTitle;
+                link.OtherPageNumber = link.ToPageNumber;
+                link.OtherText = link.ToText;
+            }
+
             Links.Add(link);
         }
+
+        AnchorAnnotations.Clear();
+        foreach (var anchor in LinkAnnotationBuilder.Build(Links, Document.Id))
+        {
+            AnchorAnnotations.Add(anchor);
+        }
+    }
+
+    public Task ShowLinksForSentenceAsync(int sentenceId)
+    {
+        return _linkSidebar.OpenExistingLinksAsync(sentenceId);
     }
 
     private async Task LoadPageSentencesAsync()
@@ -469,7 +505,14 @@ public class DocumentViewModel : ViewModelBase
             return;
         }
 
-        var document = await _documentStorage.GetByIdAsync(link.ToDocumentId);
+        var documentId = link.OtherDocumentId > 0
+            ? link.OtherDocumentId
+            : link.ToDocumentId;
+        var pageNumber = link.OtherDocumentId > 0
+            ? link.OtherPageNumber
+            : link.ToPageNumber;
+
+        var document = await _documentStorage.GetByIdAsync(documentId);
         if (document is null)
         {
             StatusText = "目标文档已不存在";
@@ -480,8 +523,12 @@ public class DocumentViewModel : ViewModelBase
             new DocumentOpenRequest
             {
                 Document = document,
-                PageNumber = link.ToPageNumber,
-                SentenceId = link.ToSentenceId
+                PageNumber = link.OtherDocumentId > 0
+                    ? Math.Max(1, pageNumber)
+                    : Math.Max(1, link.ToPageNumber),
+                SentenceId = link.OtherDocumentId > 0
+                    ? link.OtherSentenceId
+                    : link.ToSentenceId
             });
     }
 

@@ -35,6 +35,7 @@ public class MainViewModelTests
         main.PushContent(document);
 
         Assert.True(main.CanGoBack);
+        Assert.True(main.GoBackCommand.CanExecute(null));
         Assert.Same(document, main.CurrentContent);
         Assert.True(main.IsSidebarCollapsed);
 
@@ -42,6 +43,7 @@ public class MainViewModelTests
 
         Assert.Same(library, main.CurrentContent);
         Assert.False(main.CanGoBack);
+        Assert.False(main.GoBackCommand.CanExecute(null));
         Assert.False(main.IsSidebarCollapsed);
 
         main.ToggleSidebarCommand.Execute(null);

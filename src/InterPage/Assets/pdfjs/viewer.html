@@ -16,8 +16,17 @@
   #page { position: relative; margin: 0 auto; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.08); overflow: visible; }
   #canvas { display: block; }
   .textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; user-select: text; }
-  .textLayer span { position: absolute; color: transparent; white-space: pre; transform-origin: 0 0; cursor: text; user-select: text; }
+  .textLayer > span.text-span { position: absolute; color: transparent; white-space: pre; transform-origin: 0 0; cursor: text; user-select: text; }
   .textLayer ::selection { background: rgba(255, 213, 79, .6); }
+  .anchor-underline-rect {
+    position: absolute;
+    height: 2px;
+    background: #4176e6;
+    border-radius: 1px;
+    z-index: 25;
+    cursor: pointer;
+    pointer-events: auto;
+  }
   #linkBtn { position: absolute; display: none; z-index: 30; width: 96px; height: 32px; border: 0; border-radius: 8px; background: #4176e6; color: #fff; font-size: 12px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
   #status { position: fixed; right: 18px; bottom: 14px; font-size: 12px; color: #6b7280; z-index: 20; }
   #error { display: none; margin: 80px auto; max-width: 640px; background: #fff; border: 1px solid #f0c0c0; padding: 18px; border-radius: 10px; color: #a33; white-space: pre-wrap; }
@@ -57,6 +66,9 @@ let selectedText = '';
 let selectedPage = 1;
 let userAdjustedZoom = false;
 let resizeTimer = 0;
+let anchors = [];
+let anchorHits = [];
+let zoomAnimationTimer = 0;
 
 const canvas = document.getElementById('canvas');
 const textLayer = document.getElementById('textLayer');
@@ -110,8 +122,9 @@ async function load() {
   }
 }
 
-async function renderPage(number) {
+async function renderPage(number, animateZoom = false) {
   if (!pdfDoc) return;
+  const previousScale = currentScale;
   const target = Math.max(1, Math.min(pdfDoc.numPages, number));
   currentPage = target;
   pageLabel.textContent = `${target} / ${pdfDoc.numPages}`;
@@ -153,6 +166,7 @@ async function renderPage(number) {
     const angle = Math.atan2(tx[1], tx[0]);
 
     const span = document.createElement('span');
+    span.className = 'text-span';
     span.textContent = item.str;
     span.style.left = `${tx[4]}px`;
     span.style.top = `${tx[5] - fontHeight}px`;
@@ -169,7 +183,144 @@ async function renderPage(number) {
   }
 
   post({ type: 'page', page: currentPage, pages: pdfDoc.numPages });
+  applyAnchorsForPage(currentPage);
+
+  if (animateZoom && Math.abs(previousScale - currentScale) > 0.001) {
+    const ratio = previousScale / currentScale;
+    window.clearTimeout(zoomAnimationTimer);
+    pageBox.style.transition = 'none';
+    pageBox.style.transformOrigin = 'top center';
+    pageBox.style.transform = `scale(${ratio})`;
+    void pageBox.offsetWidth;
+    pageBox.style.transition = 'transform 180ms cubic-bezier(.2,.7,.2,1)';
+    pageBox.style.transform = 'scale(1)';
+    zoomAnimationTimer = window.setTimeout(() => {
+      pageBox.style.transition = '';
+      pageBox.style.transform = '';
+    }, 200);
+  }
 }
+
+function clearAnchorMarks() {
+  anchorHits = [];
+  for (const mark of pageBox.querySelectorAll('.anchor-underline-rect')) {
+    mark.remove();
+  }
+}
+
+function normalizeWithMap(value) {
+  let normalized = '';
+  const map = [];
+  for (let index = 0; index < value.length; index++) {
+    if (!/\s/.test(value[index])) {
+      normalized += value[index];
+      map.push(index);
+    }
+  }
+  return { normalized, map };
+}
+
+function locateCharacter(nodes, index) {
+  for (const entry of nodes) {
+    if (index >= entry.start && index < entry.start + entry.text.length) {
+      return { node: entry.node, offset: index - entry.start };
+    }
+  }
+  return null;
+}
+
+function applyAnchor(sentenceId, quote) {
+  const walker = document.createTreeWalker(textLayer, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let fullText = '';
+  let node;
+  while ((node = walker.nextNode())) {
+    nodes.push({ node, start: fullText.length, text: node.nodeValue || '' });
+    fullText += node.nodeValue || '';
+  }
+
+  const { normalized, map } = normalizeWithMap(fullText);
+  const target = normalizeWithMap(quote).normalized;
+  if (!target) return;
+
+  const found = normalized.indexOf(target);
+  if (found < 0) return;
+
+  const startChar = map[found];
+  const endChar = map[found + target.length - 1] + 1;
+  const start = locateCharacter(nodes, startChar);
+  const end = locateCharacter(nodes, endChar - 1);
+  if (!start || !end) return;
+
+  const range = document.createRange();
+  range.setStart(start.node, start.offset);
+  range.setEnd(end.node, end.offset + 1);
+
+  // 用一行一条的下划线覆盖层，跨行时每行单独定位；不修改文字层 DOM。
+  const pageRect = pageBox.getBoundingClientRect();
+  for (const rect of range.getClientRects()) {
+    if (rect.width < 1 || rect.height < 1) continue;
+
+    const line = document.createElement('div');
+    line.className = 'anchor-underline-rect';
+    line.dataset.sentenceId = String(sentenceId);
+    line.title = '点击查看关联';
+    line.style.left = `${rect.left - pageRect.left}px`;
+    line.style.top = `${rect.top - pageRect.top + rect.height - 2}px`;
+    line.style.width = `${rect.width}px`;
+    line.addEventListener('click', event => {
+      event.stopPropagation();
+      post({
+        type: 'anchor-click',
+        sentenceId: Number(sentenceId),
+        page: currentPage
+      });
+    });
+    pageBox.appendChild(line);
+
+    anchorHits.push({
+      sentenceId,
+      left: rect.left - pageRect.left,
+      top: rect.top - pageRect.top,
+      width: rect.width,
+      height: rect.height
+    });
+  }
+}
+
+function applyAnchorsForPage(pageNumber) {
+  if (!textLayer || !anchors.length) return;
+  clearAnchorMarks();
+  for (const anchor of anchors) {
+    if (Number(anchor.page) !== Number(pageNumber) || !anchor.text) continue;
+    applyAnchor(anchor.sentenceId, anchor.text);
+  }
+}
+
+window.setAnchors = value => {
+  anchors = Array.isArray(value) ? value : [];
+  applyAnchorsForPage(currentPage);
+};
+
+textLayer.addEventListener('click', event => {
+  const selection = window.getSelection();
+  if (selection && !selection.isCollapsed) return;
+
+  const pageRect = pageBox.getBoundingClientRect();
+  const x = event.clientX - pageRect.left;
+  const y = event.clientY - pageRect.top;
+  const hit = anchorHits.find(item =>
+    x >= item.left && x <= item.left + item.width &&
+    y >= item.top && y <= item.top + item.height);
+  if (!hit) return;
+
+  event.stopPropagation();
+  post({
+    type: 'anchor-click',
+    sentenceId: Number(hit.sentenceId),
+    page: currentPage
+  });
+});
 
 async function goToPage(number) {
   if (!pdfDoc) return;
@@ -180,7 +331,7 @@ async function goToPage(number) {
 async function zoomBy(delta) {
   userAdjustedZoom = true;
   currentScale = Math.max(0.75, Math.min(2.5, currentScale + delta));
-  await renderPage(currentPage);
+  await renderPage(currentPage, true);
 }
 
 new ResizeObserver(() => {
