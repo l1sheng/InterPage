@@ -20,6 +20,7 @@ public class LinkSidebarViewModel : ViewModelBase
 {
     private readonly IDocumentStorage _documentStorage;
     private readonly ISentenceLinkStorage _linkStorage;
+    private readonly IAlertService _alertService;
 
     private DocumentRecord _sourceDocument;
     private SentenceRecord _sourceSentence;
@@ -36,10 +37,12 @@ public class LinkSidebarViewModel : ViewModelBase
     private string _sidebarTitle = "建立关联";
 
     public LinkSidebarViewModel(IDocumentStorage documentStorage,
-        ISentenceLinkStorage linkStorage)
+        ISentenceLinkStorage linkStorage,
+        IAlertService alertService)
     {
         _documentStorage = documentStorage;
         _linkStorage = linkStorage;
+        _alertService = alertService;
         CancelCommand = new RelayCommand(Close);
     }
 
@@ -302,11 +305,13 @@ public class LinkSidebarViewModel : ViewModelBase
             StatusText = ExistingLinks.Count == 0
                 ? "关联已删除，当前句子没有其他关联"
                 : $"关联已删除，还剩 {ExistingLinks.Count} 条";
+            _alertService.Show("关联已删除", AlertKind.Success);
             Saved?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)
         {
             StatusText = "删除失败：" + exception.Message;
+            _alertService.Show("删除失败：" + exception.Message, AlertKind.Error);
         }
     }
 
@@ -353,12 +358,14 @@ public class LinkSidebarViewModel : ViewModelBase
             });
 
             StatusText = "关联已保存";
+            _alertService.Show("关联已保存", AlertKind.Success);
             Close();
             Saved?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)
         {
             StatusText = "保存失败：" + exception.Message;
+            _alertService.Show("保存失败：" + exception.Message, AlertKind.Error);
         }
     }
 

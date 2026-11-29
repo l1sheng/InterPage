@@ -28,6 +28,14 @@ public partial class App : Application
             var locator = new ServiceLocator();
             locator.Initialize();
 
+            var defaultTestDocs = Path.Combine(AppContext.BaseDirectory, "Assets", "test-docs");
+            var configuredLibrary = locator.PreferenceStorage.Get("library.folder", string.Empty);
+            if (Directory.Exists(defaultTestDocs) &&
+                (string.IsNullOrWhiteSpace(configuredLibrary) || !Directory.Exists(configuredLibrary)))
+            {
+                locator.PreferenceStorage.Set("library.folder", defaultTestDocs);
+            }
+
             desktop.MainWindow = new MainWindow
             {
                 DataContext = locator.MainWindowViewModel
@@ -76,31 +84,19 @@ public partial class App : Application
                 if (document.SelectedSentence is not null)
                 {
                     document.CreateLinkCommand.Execute(null);
-                    await Task.Delay(300);
-                    Capture(desktop, Path.Combine(outputDirectory, "01-LinkEditor.png"));
+                    await Task.Delay(500);
+                    Capture(desktop, Path.Combine(outputDirectory, "01-LinkSidebar.png"));
 
-                    var editor = locator.LinkEditorViewModel;
-                    editor.SearchText = "PDF";
-                    await editor.SearchCommand.ExecuteAsync(null);
+                    var candidate = document.LinkSidebar.CandidateDocuments.FirstOrDefault();
+                    if (candidate is not null)
+                    {
+                        document.LinkSidebar.SelectedCandidateDocument = candidate;
+                        await Task.Delay(1200);
+                        Capture(desktop, Path.Combine(outputDirectory, "02-Split.png"));
+                    }
+
+                    locator.MainViewModel.GoBack();
                     await Task.Delay(200);
-                    Capture(desktop, Path.Combine(outputDirectory, "02-LinkEditor-results.png"));
-
-                    var target = editor.SearchResults.FirstOrDefault(item =>
-                        item.Id != document.SelectedSentence.Id);
-                    if (target is not null)
-                    {
-                        editor.SelectedTarget = target;
-                        editor.SelectedRelationType = "解释";
-                        await editor.SaveCommand.ExecuteAsync(null);
-                        await Task.Delay(400);
-                        Capture(desktop, Path.Combine(outputDirectory, "03-Links.png"));
-                        Console.WriteLine($"smoke links: {document.Links.Count}");
-                    }
-                    else
-                    {
-                        locator.ContentNavigationService.GoBack();
-                        await Task.Delay(200);
-                    }
                 }
 
                 locator.MainViewModel.GoBack();

@@ -134,8 +134,13 @@ public class LibraryScanService : ILibraryScanService
         return Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Where(path => string.Equals(Path.GetExtension(path), ".pdf",
                 StringComparison.OrdinalIgnoreCase))
-            .Where(path => !path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                .Any(part => IgnoredDirectories.Contains(part, StringComparer.OrdinalIgnoreCase)))
+            .Where(path =>
+            {
+                // 只检查相对扫描根目录的路径段，避免把扫描根自身的父目录 bin/obj 误判为忽略目录。
+                var relative = Path.GetRelativePath(folder, path);
+                return !relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    .Any(part => IgnoredDirectories.Contains(part, StringComparer.OrdinalIgnoreCase));
+            })
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

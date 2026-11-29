@@ -160,5 +160,31 @@
                             Content="{Binding CurrentContent}"
                             Margin="28,20,28,28" />
         </Grid>
+
+        <Border x:Name="ToastHost"
+                Grid.ColumnSpan="2"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="0,0,0,34"
+                IsVisible="False"
+                Opacity="0"
+                IsHitTestVisible="False"
+                ZIndex="100"
+                Background="#E61F2937"
+                CornerRadius="10"
+                Padding="18,10"
+                BoxShadow="0 8 22 0 #22000000">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity"
+                                      Duration="0:0:0.18"
+                                      Easing="CubicEaseOut" />
+                </Transitions>
+            </Border.Transitions>
+            <TextBlock x:Name="ToastText"
+                       FontSize="12"
+                       Foreground="White"
+                       TextWrapping="Wrap" />
+        </Border>
     </Grid>
 </UserControl>

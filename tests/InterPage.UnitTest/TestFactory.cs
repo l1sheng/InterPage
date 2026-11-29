@@ -56,6 +56,7 @@ internal static class TestFactory
     {
         return new LinkSidebarViewModel(
             Substitute.For<IDocumentStorage>(),
-            Substitute.For<ISentenceLinkStorage>());
+            Substitute.For<ISentenceLinkStorage>(),
+            Substitute.For<IAlertService>());
     }
 }

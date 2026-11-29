@@ -237,12 +237,20 @@ dotnet watch --project src/InterPage run
 
 首次使用：
 
+1. 首次启动会自动扫描并打开项目自带的测试文档文件夹 `Assets/test-docs`
+2. 测试文档包含 `01-knowledge-graph.pdf` 和 `02-reading-strategies.pdf`，各 2 页，体积约 1.7KB
+3. 点击 PDF 卡片即可阅读
+4. 在 PDF 文字层拖动选择
+5. 点击选区上方的「建立关联」
+6. 选择候选文件，在双屏目标 PDF 中自由选择文字
+7. 点击目标选区上方的「完成关联」
+
+之后可点击「选择文件夹」切换到自己的学习目录：
+
 1. 点击「选择文件夹」
 2. 选择包含电子版 PDF 的目录
 3. 等待扫描
 4. 点击 PDF 卡片
-5. 在 PDF 文字层拖动选择
-6. 点击选区上方的「建立关联」
 
 数据目录可通过环境变量覆盖：
 
@@ -259,7 +267,7 @@ dotnet run --project src/InterPage
 dotnet run --project tools/TestRunner/TestRunner.csproj
 ```
 
-当前 16 条测试：
+当前 18 条测试：
 
 ```text
 PASS DocumentViewModelTests.OpenLink_ShouldNavigateToTargetPageAndSentence
@@ -270,7 +278,9 @@ PASS KeywordExtractorTests.Extract_ShouldReturnFrequentKeywords
 PASS KnowledgeGraphServiceTests.Build_ShouldCreateChaptersAndSharedKeywordEdges
 PASS LibraryScanServiceTests.Scan_NewPdf_AddsDocumentAndPersistsPagesAndBlocks
 PASS LibraryScanServiceTests.Scan_UnchangedPdf_SkipsIt
-PASS LinkEditorViewModelTests.SearchAndSave_ShouldCreateManualLink
+PASS LinkAnnotationBuilderTests.Build_ShouldIncludeBothEndpointsForBothDocuments
+PASS LinkAnnotationBuilderTests.Build_ShouldDeduplicateRepeatedSentence
+PASS LinkSidebarViewModelTests.DeleteLink_ShouldDeleteAndRefreshAndNotifyAlert
 PASS MainViewModelTests.SetMenuAndContent_ShouldSelectMenuAndClearBackStack
 PASS MainViewModelTests.PushContent_ShouldAllowGoBack
 PASS SearchServiceTests.Search_ShouldReturnDocumentSentenceAndKeywordResults
@@ -278,7 +288,7 @@ PASS SentenceSplitterTests.Split_ShouldKeepPunctuationAndOffsets
 PASS SentenceSplitterTests.Split_EmptyOrWhitespace_ShouldReturnNothing
 PASS ViewModelBaseTests.SetParameter_ShouldStoreDocument
 PASS ViewModelBaseTests.PlaceholderPages_ShouldExposeTitles
-passed=16 failed=0
+passed=18 failed=0
 ```
 
 正常环境也可使用：

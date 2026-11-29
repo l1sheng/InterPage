@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -25,6 +26,7 @@ public partial class DocumentView : UserControl
     private bool _syncingPageFromWeb;
     private DocumentRecord _pendingTargetDocument;
     private DispatcherTimer _sidebarHideTimer;
+    private int _anchorSendVersion;
 
     public DocumentView()
     {
@@ -207,7 +209,8 @@ public partial class DocumentView : UserControl
         }
 
         if (e.PropertyName is nameof(DocumentViewModel.CurrentPageNumber) or
-            nameof(DocumentViewModel.PageTitle))
+            nameof(DocumentViewModel.PageTitle) or
+            nameof(DocumentViewModel.Document))
         {
             LoadDocumentIntoWebView();
         }
@@ -217,6 +220,11 @@ public partial class DocumentView : UserControl
     {
         _pendingTargetDocument = document;
         LoadTargetIntoWebView();
+        Dispatcher.UIThread.Post(async () =>
+        {
+            await System.Threading.Tasks.Task.Delay(800);
+            LoadTargetIntoWebView();
+        });
     }
 
     private void LoadDocumentIntoWebView()
@@ -240,6 +248,18 @@ public partial class DocumentView : UserControl
         server.SetDocument(_viewModel.Document.FilePath);
         var page = Math.Max(1, _viewModel.CurrentPageNumber);
         _webView.Url = new Uri($"{server.ViewerUrl}?doc=source&page={page}");
+
+        // 关联跳转时 ContentControl 会复用同一个 DocumentView；
+        // 新 PDF 页面消息和锚点集合刷新存在竞态，延迟再补发一次。
+        var version = ++_anchorSendVersion;
+        Dispatcher.UIThread.Post(async () =>
+        {
+            await Task.Delay(1500);
+            if (version == _anchorSendVersion)
+            {
+                SendSourceAnchors();
+            }
+        });
     }
 
     private void LoadTargetIntoWebView()
@@ -257,7 +277,8 @@ public partial class DocumentView : UserControl
 
         var server = ServiceLocator.Current.PdfViewerServer;
         server.SetTargetDocument(target.FilePath);
-        _targetWebView.Url = new Uri($"{server.ViewerUrl}?doc=target&mode=target&page=1");
+        _targetWebView.Url = new Uri(
+            $"{server.ViewerUrl}?doc=target&mode=target&page=1&reload={DateTime.UtcNow.Ticks}");
     }
 
     private void OnWebMessageReceived(object sender, WebViewMessageReceivedEventArgs e)

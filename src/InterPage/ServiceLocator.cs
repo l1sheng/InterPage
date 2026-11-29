@@ -27,13 +27,13 @@ public class ServiceLocator
     public StatisticsViewModel StatisticsViewModel => _provider.GetRequiredService<StatisticsViewModel>();
     public SettingsViewModel SettingsViewModel => _provider.GetRequiredService<SettingsViewModel>();
     public LinkSidebarViewModel LinkSidebarViewModel => _provider.GetRequiredService<LinkSidebarViewModel>();
-    public LinkEditorViewModel LinkEditorViewModel => _provider.GetRequiredService<LinkEditorViewModel>();
 
     public IRootNavigationService RootNavigationService => _provider.GetRequiredService<IRootNavigationService>();
     public IMenuNavigationService MenuNavigationService => _provider.GetRequiredService<IMenuNavigationService>();
     public IContentNavigationService ContentNavigationService => _provider.GetRequiredService<IContentNavigationService>();
     public ILibraryScanService LibraryScanService => _provider.GetRequiredService<ILibraryScanService>();
     public IPreferenceStorage PreferenceStorage => _provider.GetRequiredService<IPreferenceStorage>();
+    public IAlertService AlertService => _provider.GetRequiredService<IAlertService>();
     public PdfViewerServer PdfViewerServer => _provider.GetRequiredService<PdfViewerServer>();
 
     public void Initialize()
@@ -49,7 +49,6 @@ public class ServiceLocator
         services.AddSingleton<StatisticsViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<LinkSidebarViewModel>();
-        services.AddSingleton<LinkEditorViewModel>();
 
         services.AddSingleton<IDatabase, SqliteDatabase>();
         services.AddSingleton<IDocumentStorage, SqliteDocumentStorage>();
@@ -63,6 +62,7 @@ public class ServiceLocator
         services.AddSingleton<IStatisticsService, SqliteStatisticsService>();
         services.AddSingleton<ILibraryScanService, LibraryScanService>();
         services.AddSingleton<IPreferenceStorage, JsonPreferenceStorage>();
+        services.AddSingleton<IAlertService, AlertService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
         services.AddSingleton<PdfViewerServer>();
 

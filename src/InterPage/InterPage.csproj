@@ -29,5 +29,6 @@
 
     <ItemGroup>
         <Content Include="Assets\pdfjs\**\*" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="Assets\test-docs\**\*" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

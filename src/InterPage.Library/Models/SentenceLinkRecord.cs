@@ -79,13 +79,6 @@ public class SentenceSearchResult
     public string DisplayText => $"{DocumentTitle} · 第 {PageNumber} 页";
 }
 
-public class LinkEditorContext
-{
-    public DocumentRecord SourceDocument { get; set; }
-
-    public SentenceRecord SourceSentence { get; set; }
-}
-
 public class DocumentOpenRequest
 {
     public DocumentRecord Document { get; set; }

@@ -25,6 +25,7 @@ public class DocumentViewModel : ViewModelBase
     private readonly LinkSidebarViewModel _linkSidebar;
 
     private DocumentRecord _document;
+    private int _loadVersion;
     private IReadOnlyList<DocumentPageRecord> _pages = Array.Empty<DocumentPageRecord>();
     private IReadOnlyList<DocumentBlockRecord> _blocks = Array.Empty<DocumentBlockRecord>();
     private IReadOnlyList<PdfTextCharacter> _pageCharacters = Array.Empty<PdfTextCharacter>();
@@ -318,21 +319,36 @@ public class DocumentViewModel : ViewModelBase
             return;
         }
 
+        var document = Document;
+        var version = ++_loadVersion;
         IsLoading = true;
         StatusText = "正在加载 PDF…";
 
         try
         {
-            _pages = await _documentStorage.GetPagesAsync(Document.Id) ??
-                     Array.Empty<DocumentPageRecord>();
-            _blocks = await _documentStorage.GetBlocksAsync(Document.Id) ??
-                      Array.Empty<DocumentBlockRecord>();
+            var pages = await _documentStorage.GetPagesAsync(document.Id) ??
+                        Array.Empty<DocumentPageRecord>();
+            var blocks = await _documentStorage.GetBlocksAsync(document.Id) ??
+                         Array.Empty<DocumentBlockRecord>();
+            if (!IsCurrentLoad(document, version))
+            {
+                return;
+            }
+
+            _pages = pages;
+            _blocks = blocks;
             OnPropertyChanged(nameof(PageCount));
             OnPropertyChanged(nameof(PageIndicator));
             OnPropertyChanged(nameof(CanGoNext));
 
+            var outline = await _documentReader.ReadOutlineAsync(document.FilePath);
+            if (!IsCurrentLoad(document, version))
+            {
+                return;
+            }
+
             Outline.Clear();
-            foreach (var item in await _documentReader.ReadOutlineAsync(Document.FilePath))
+            foreach (var item in outline)
             {
                 Outline.Add(item);
             }
@@ -341,9 +357,23 @@ public class DocumentViewModel : ViewModelBase
                 ? 0
                 : Math.Clamp(_pendingPageNumber, 1, _pages.Count);
 
-            await LoadPageSentencesAsync();
+            await LoadPageSentencesAsync(document, version);
+            if (!IsCurrentLoad(document, version))
+            {
+                return;
+            }
+
             await RefreshLinksAsync();
-            await RenderCurrentPageAsync();
+            if (!IsCurrentLoad(document, version))
+            {
+                return;
+            }
+
+            await RenderCurrentPageAsync(version);
+            if (!IsCurrentLoad(document, version))
+            {
+                return;
+            }
 
             if (_pendingSentenceId > 0)
             {
@@ -354,16 +384,27 @@ public class DocumentViewModel : ViewModelBase
 
             StatusText = _pages.Count == 0
                 ? "PDF 没有可读取的页面"
-                : $"{Document.StatusText} · {PageCount} 页";
+                : $"{document.StatusText} · {PageCount} 页";
         }
         catch (Exception exception)
         {
-            StatusText = "加载失败：" + exception.Message;
+            if (IsCurrentLoad(document, version))
+            {
+                StatusText = "加载失败：" + exception.Message;
+            }
         }
         finally
         {
-            IsLoading = false;
+            if (IsCurrentLoad(document, version))
+            {
+                IsLoading = false;
+            }
         }
+    }
+
+    private bool IsCurrentLoad(DocumentRecord document, int version)
+    {
+        return version == _loadVersion && ReferenceEquals(Document, document);
     }
 
     public async Task RefreshLinksAsync()
@@ -373,10 +414,17 @@ public class DocumentViewModel : ViewModelBase
             return;
         }
 
-        Links.Clear();
-        foreach (var link in await _linkStorage.GetForDocumentAsync(Document.Id))
+        var documentId = Document.Id;
+        var links = await _linkStorage.GetForDocumentAsync(documentId);
+        if (Document?.Id != documentId)
         {
-            if (link.ToDocumentId == Document.Id)
+            return;
+        }
+
+        Links.Clear();
+        foreach (var link in links)
+        {
+            if (link.ToDocumentId == documentId)
             {
                 link.OtherDocumentId = link.FromDocumentId;
                 link.OtherSentenceId = link.FromSentenceId;
@@ -397,7 +445,7 @@ public class DocumentViewModel : ViewModelBase
         }
 
         AnchorAnnotations.Clear();
-        foreach (var anchor in LinkAnnotationBuilder.Build(Links, Document.Id))
+        foreach (var anchor in LinkAnnotationBuilder.Build(Links, documentId))
         {
             AnchorAnnotations.Add(anchor);
         }
@@ -408,19 +456,37 @@ public class DocumentViewModel : ViewModelBase
         return _linkSidebar.OpenExistingLinksAsync(sentenceId);
     }
 
-    private async Task LoadPageSentencesAsync()
+    private Task LoadPageSentencesAsync()
     {
-        CurrentSentences.Clear();
-        ClearTextSelectionCore();
-        SelectedSentence = null;
+        return Document is null
+            ? Task.CompletedTask
+            : LoadPageSentencesAsync(Document, _loadVersion);
+    }
 
-        if (Document is null || CurrentPageNumber <= 0)
+    private async Task LoadPageSentencesAsync(DocumentRecord document, int version)
+    {
+        if (version != _loadVersion)
         {
             return;
         }
 
-        foreach (var sentence in await _documentStorage.GetSentencesAsync(
-                     Document.Id, CurrentPageNumber))
+        CurrentSentences.Clear();
+        ClearTextSelectionCore();
+        SelectedSentence = null;
+
+        if (CurrentPageNumber <= 0)
+        {
+            return;
+        }
+
+        var pageNumber = CurrentPageNumber;
+        var sentences = await _documentStorage.GetSentencesAsync(document.Id, pageNumber);
+        if (!IsCurrentLoad(document, version) || CurrentPageNumber != pageNumber)
+        {
+            return;
+        }
+
+        foreach (var sentence in sentences)
         {
             CurrentSentences.Add(sentence);
         }
@@ -428,18 +494,23 @@ public class DocumentViewModel : ViewModelBase
         try
         {
             _pageCharacters = await _documentReader.ReadPageCharactersAsync(
-                Document.FilePath, CurrentPageNumber) ?? Array.Empty<PdfTextCharacter>();
+                document.FilePath, pageNumber) ?? Array.Empty<PdfTextCharacter>();
         }
         catch
         {
             _pageCharacters = Array.Empty<PdfTextCharacter>();
         }
 
+        if (!IsCurrentLoad(document, version) || CurrentPageNumber != pageNumber)
+        {
+            return;
+        }
+
         BuildPageTextMap();
         BuildSentenceAreas();
     }
 
-    private async Task RenderCurrentPageAsync()
+    private async Task RenderCurrentPageAsync(int version = -1)
     {
         if (Document is null || CurrentPageNumber <= 0)
         {
@@ -448,10 +519,20 @@ public class DocumentViewModel : ViewModelBase
             return;
         }
 
+        var document = Document;
+        var pageNumber = CurrentPageNumber;
         try
         {
-            PageImage = await _pageRenderer.RenderPageAsync(
-                Document.FilePath, CurrentPageNumber);
+            var image = await _pageRenderer.RenderPageAsync(
+                document.FilePath, pageNumber);
+            if ((version >= 0 && version != _loadVersion) ||
+                !ReferenceEquals(Document, document) ||
+                CurrentPageNumber != pageNumber)
+            {
+                return;
+            }
+
+            PageImage = image;
             OnPropertyChanged(nameof(PageDisplayHeight));
             BuildPageTextMap();
             BuildSentenceAreas();
@@ -459,6 +540,11 @@ public class DocumentViewModel : ViewModelBase
         }
         catch (Exception exception)
         {
+            if (version >= 0 && version != _loadVersion)
+            {
+                return;
+            }
+
             PageImage = null;
             StatusText = "页面渲染失败：" + exception.Message;
         }

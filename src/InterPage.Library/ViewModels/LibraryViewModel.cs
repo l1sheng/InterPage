@@ -98,6 +98,14 @@ public class LibraryViewModel : ViewModelBase
         LibraryFolder = _preferenceStorage.Get(FolderPreferenceKey, string.Empty);
         await LoadDocumentsAsync();
 
+        if (!string.IsNullOrWhiteSpace(LibraryFolder) &&
+            Documents.Count == 0 &&
+            Directory.Exists(LibraryFolder))
+        {
+            await ScanAsync();
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(LibraryFolder))
         {
             StatusText = "请选择学习文件夹";
