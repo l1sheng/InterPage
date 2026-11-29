@@ -1,87 +1,130 @@
-using Avalonia;
-using Avalonia.Input;
-using Avalonia.Interactivity;
+using System;
+using System.ComponentModel;
+using System.Text.Json;
 using Avalonia.Controls;
-using Avalonia.Media;
-using Avalonia.VisualTree;
-using System.Collections.Specialized;
+using Avalonia.Input;
+using AvaloniaWebView;
 using InterPage.Library.Models;
 using InterPage.Library.ViewModels;
+using WebViewCore.Events;
 
 namespace InterPage.Views;
 
 public partial class DocumentView : UserControl
 {
-    private bool _isSelecting;
-    private DocumentViewModel _selectionViewModel;
-
-    private Canvas PageOverlayControl => this.FindControl<Canvas>("PageOverlay");
-
-    private Canvas SelectionLayerControl => this.FindControl<Canvas>("SelectionLayer");
+    private DocumentViewModel _viewModel;
+    private WebView _webView;
+    private bool _syncingPageFromWeb;
 
     public DocumentView()
     {
         InitializeComponent();
 
-        var pageScrollViewer = this.FindControl<ScrollViewer>("PageScrollViewer");
-        pageScrollViewer?.AddHandler(
-            InputElement.PointerWheelChangedEvent,
-            OnPageWheel,
-            RoutingStrategies.Tunnel,
-            handledEventsToo: true);
-
-        DataContextChanged += (_, _) => AttachSelectionViewModel();
-        AttachSelectionViewModel();
-    }
-
-    private void AttachSelectionViewModel()
-    {
-        if (_selectionViewModel is not null)
+        _webView = this.FindControl<WebView>("PdfWebView");
+        if (_webView is not null)
         {
-            _selectionViewModel.SelectionRects.CollectionChanged -= OnSelectionRectsChanged;
+            _webView.WebMessageReceived += OnWebMessageReceived;
+            _webView.WebViewCreated += (_, _) => LoadDocumentIntoWebView();
+            _webView.Loaded += (_, _) => LoadDocumentIntoWebView();
         }
 
-        _selectionViewModel = DataContext as DocumentViewModel;
-        if (_selectionViewModel is not null)
+        DataContextChanged += (_, _) => AttachViewModel();
+        AttachViewModel();
+    }
+
+    private void AttachViewModel()
+    {
+        if (_viewModel is not null)
         {
-            _selectionViewModel.SelectionRects.CollectionChanged += OnSelectionRectsChanged;
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
-        RenderSelectionRects();
+        _viewModel = DataContext as DocumentViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+
+        LoadDocumentIntoWebView();
     }
 
-    private void OnSelectionRectsChanged(object sender, NotifyCollectionChangedEventArgs e)
+    private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
     {
-        RenderSelectionRects();
-    }
-
-    private void RenderSelectionRects()
-    {
-        var layer = SelectionLayerControl;
-        if (layer is null)
+        if (_syncingPageFromWeb)
         {
             return;
         }
 
-        layer.Children.Clear();
-        if (_selectionViewModel is null)
+        if (e.PropertyName is nameof(DocumentViewModel.CurrentPageNumber) or
+            nameof(DocumentViewModel.PageTitle))
+        {
+            LoadDocumentIntoWebView();
+        }
+    }
+
+    private void LoadDocumentIntoWebView()
+    {
+        if (_webView is null || !_webView.IsLoaded)
         {
             return;
         }
 
-        foreach (var rect in _selectionViewModel.SelectionRects)
+        if (_viewModel?.Document is null)
         {
-            var border = new Border
+            _webView.HtmlContent = """
+                <html><body style="margin:0;background:#f6f7f9;font-family:Segoe UI,Microsoft YaHei;">
+                <div style="padding:40px;color:#6b7280;">请从资料库打开一份 PDF。</div>
+                </body></html>
+                """;
+            return;
+        }
+
+        var server = ServiceLocator.Current.PdfViewerServer;
+        server.SetDocument(_viewModel.Document.FilePath);
+        var page = Math.Max(1, _viewModel.CurrentPageNumber);
+        _webView.Url = new Uri($"{server.ViewerUrl}?page={page}");
+    }
+
+    private void OnWebMessageReceived(object sender, WebViewMessageReceivedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(e.Message))
             {
-                Width = rect.Width,
-                Height = rect.Height,
-                Background = Brush.Parse("#99FFD54F"),
-                CornerRadius = new CornerRadius(2)
-            };
+                return;
+            }
 
-            Canvas.SetLeft(border, rect.X);
-            Canvas.SetTop(border, rect.Y);
-            layer.Children.Add(border);
+            using var document = JsonDocument.Parse(e.Message);
+            var root = document.RootElement;
+            if (!root.TryGetProperty("type", out var type))
+            {
+                return;
+            }
+
+            switch (type.GetString())
+            {
+                case "page" when root.TryGetProperty("page", out var pageElement):
+                    if (_viewModel is not null)
+                    {
+                        _syncingPageFromWeb = true;
+                        _viewModel.SetPageFromWeb(pageElement.GetInt32());
+                        _syncingPageFromWeb = false;
+                    }
+                    break;
+
+                case "create-link" when root.TryGetProperty("text", out var textElement) &&
+                                        root.TryGetProperty("page", out var linkPageElement):
+                    if (_viewModel is not null)
+                    {
+                        _ = _viewModel.CreateLinkFromWebSelectionAsync(
+                            textElement.GetString(), linkPageElement.GetInt32());
+                    }
+                    break;
+            }
+        }
+        catch
+        {
+            // 忽略格式异常的浏览器消息。
         }
     }
 
@@ -91,93 +134,6 @@ public partial class DocumentView : UserControl
         {
             viewModel.SearchCommand.Execute(null);
         }
-    }
-
-    private void OnPageWheel(object sender, PointerWheelEventArgs e)
-    {
-        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) ||
-            DataContext is not DocumentViewModel viewModel)
-        {
-            return;
-        }
-
-        if (e.Delta.Y > 0 && viewModel.ZoomInCommand.CanExecute(null))
-        {
-            viewModel.ZoomInCommand.Execute(null);
-        }
-        else if (e.Delta.Y < 0 && viewModel.ZoomOutCommand.CanExecute(null))
-        {
-            viewModel.ZoomOutCommand.Execute(null);
-        }
-
-        e.Handled = true;
-    }
-
-    private void OnPagePointerPressed(object sender, PointerPressedEventArgs e)
-    {
-        var overlay = PageOverlayControl;
-        if (overlay is null)
-        {
-            return;
-        }
-
-        var point = e.GetCurrentPoint(overlay);
-        if (!point.Properties.IsLeftButtonPressed ||
-            DataContext is not DocumentViewModel viewModel)
-        {
-            return;
-        }
-
-        if (e.Source is Control source &&
-            source.FindAncestorOfType<Button>() is not null)
-        {
-            return;
-        }
-
-        if (viewModel.BeginTextSelection(point.Position.X, point.Position.Y))
-        {
-            _isSelecting = true;
-            e.Pointer.Capture(overlay);
-            e.Handled = true;
-        }
-        else
-        {
-            viewModel.ClearSelection();
-            e.Handled = true;
-        }
-    }
-
-    private void OnPagePointerMoved(object sender, PointerEventArgs e)
-    {
-        var overlay = PageOverlayControl;
-        if (!_isSelecting || overlay is null ||
-            DataContext is not DocumentViewModel viewModel)
-        {
-            return;
-        }
-
-        var point = e.GetCurrentPoint(overlay);
-        if (!point.Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-
-        if (viewModel.ExtendTextSelection(point.Position.X, point.Position.Y))
-        {
-            e.Handled = true;
-        }
-    }
-
-    private void OnPagePointerReleased(object sender, PointerReleasedEventArgs e)
-    {
-        if (!_isSelecting)
-        {
-            return;
-        }
-
-        _isSelecting = false;
-        e.Pointer.Capture(null);
-        e.Handled = true;
     }
 
     private void OnLinkClick(object sender, Avalonia.Interactivity.RoutedEventArgs e)

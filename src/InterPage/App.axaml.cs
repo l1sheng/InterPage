@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
+using AvaloniaWebView;
 using InterPage.Library.Services;
 using InterPage.Views;
 
@@ -20,6 +21,8 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        AvaloniaWebViewBuilder.Initialize(default);
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var locator = new ServiceLocator();
@@ -62,7 +65,7 @@ public partial class App : Application
             if (first is not null)
             {
                 locator.LibraryViewModel.OpenDocumentCommand.Execute(first);
-                await Task.Delay(500);
+                await Task.Delay(900);
 
                 var document = locator.DocumentViewModel;
                 document.SelectedSentence = document.CurrentSentences.FirstOrDefault();
@@ -127,6 +130,12 @@ public partial class App : Application
             var title = locator.MainViewModel.CurrentContent?.PageTitle ?? "(null)";
             Capture(desktop, Path.Combine(outputDirectory, $"{i + 1:00}-{pages[i]}.png"));
             Console.WriteLine($"smoke page {i + 1}: {pages[i]} -> {title}");
+        }
+
+        if (Environment.GetEnvironmentVariable("INTERPAGE_WEBVIEW_DEMO") == "1")
+        {
+            await Task.Delay(60000);
+            return;
         }
 
         desktop.Shutdown();

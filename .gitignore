@@ -28,12 +28,17 @@ coverage/
 *.db-shm
 *.db-wal
 *.log
+.package-tmp/
+
+# WebView2 / PDF.js 运行时缓存
+*.WebView2/
+**/*.WebView2/
+
+# 本地示例 PDF（避免提交大文件）
+samples/**/*.pdf
 
 # 打包
 *.zip
-
-# 文档
-docs/
 
 # 系统
 Thumbs.db

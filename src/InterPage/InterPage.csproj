@@ -6,6 +6,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>disable</Nullable>
         <RootNamespace>InterPage</RootNamespace>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     </PropertyGroup>
 
@@ -18,7 +19,15 @@
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />
         <PackageReference Include="Material.Icons.Avalonia" Version="2.1.0" />
+        <PackageReference Include="WebView.Avalonia" Version="11.0.0.1" />
+        <PackageReference Include="WebView.Avalonia.Desktop" Version="11.0.0.1" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\InterPage.Library\InterPage.Library.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Content Include="Assets\pdfjs\**\*" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>

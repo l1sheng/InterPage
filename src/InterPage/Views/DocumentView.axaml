@@ -3,6 +3,7 @@
              xmlns:vm="using:InterPage.Library.ViewModels"
              xmlns:models="using:InterPage.Library.Models"
              xmlns:material="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:webview="using:AvaloniaWebView"
              x:Class="InterPage.Views.DocumentView"
              x:DataType="vm:DocumentViewModel">
     <Grid ColumnDefinitions="220,*">
@@ -112,95 +113,18 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
-            <StackPanel Margin="24,16,24,8" Spacing="4">
+        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+            <StackPanel Margin="24,16,24,10" Spacing="4">
                 <TextBlock Text="{Binding Title}" Classes="title" FontSize="26" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding FilePath}" Classes="caption"
                            TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto"
-                  Margin="24,0,24,10" VerticalAlignment="Center">
-                <Button Command="{Binding PreviousPageCommand}"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Padding="8,0">
-                    <material:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" />
-                </Button>
-                <TextBlock Grid.Column="1"
-                           Text="{Binding PageIndicator}"
-                           FontSize="12"
-                           VerticalAlignment="Center"
-                           Margin="4,0,16,0" />
-                <Button Grid.Column="2"
-                        Content="下一页"
-                        Command="{Binding NextPageCommand}"
-                        HorizontalAlignment="Left"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        FontSize="12"
-                        Padding="8,4" />
-                <Button Grid.Column="3"
-                        Command="{Binding ZoomOutCommand}"
-                        Background="{DynamicResource SurfaceBrush}"
-                        BorderThickness="0"
-                        CornerRadius="8"
-                        Padding="10,5">
-                    <material:MaterialIcon Kind="Minus" Width="15" Height="15" />
-                </Button>
-                <TextBlock Grid.Column="4"
-                           Text="{Binding ZoomPercent, StringFormat='{}{0}%'}"
-                           FontSize="11"
-                           VerticalAlignment="Center"
-                           Margin="8,0" />
-                <Button Grid.Column="5"
-                        Command="{Binding ZoomInCommand}"
-                        Background="{DynamicResource SurfaceBrush}"
-                        BorderThickness="0"
-                        CornerRadius="8"
-                        Padding="10,5">
-                    <material:MaterialIcon Kind="Plus" Width="15" Height="15" />
-                </Button>
-            </Grid>
-
-            <ScrollViewer x:Name="PageScrollViewer"
-                          Grid.Row="2"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Auto"
-                          Margin="20,0,20,20">
-                <Border Background="{DynamicResource SurfaceBrush}"
-                        CornerRadius="12"
-                        Padding="18"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Top"
-                        BoxShadow="0 8 24 0 #0A000000">
-                    <Grid Width="{Binding PageDisplayWidth}"
-                          Height="{Binding PageDisplayHeight}">
-                        <Image Source="{Binding PageImage, Converter={StaticResource ByteArrayToBitmap}}"
-                               Stretch="Fill" />
-                        <Canvas x:Name="PageOverlay"
-                                Background="Transparent"
-                                PointerPressed="OnPagePointerPressed"
-                                PointerMoved="OnPagePointerMoved"
-                                PointerReleased="OnPagePointerReleased">
-                            <Canvas x:Name="SelectionLayer"
-                                    IsHitTestVisible="False" />
-                            <Button IsVisible="{Binding HasSelection}"
-                                    Command="{Binding CreateLinkCommand}"
-                                    Content="建立关联"
-                                    Width="96"
-                                    Height="32"
-                                    FontSize="12"
-                                    Canvas.Left="{Binding SelectionButtonX}"
-                                    Canvas.Top="{Binding SelectionButtonY}"
-                                    Background="{DynamicResource AccentBrush}"
-                                    Foreground="White"
-                                    BorderThickness="0"
-                                    CornerRadius="8" />
-                        </Canvas>
-                    </Grid>
-                </Border>
-            </ScrollViewer>
+            <webview:WebView x:Name="PdfWebView"
+                             Grid.Row="1"
+                             Margin="16,0,16,16"
+                             CornerRadius="12"
+                             ClipToBounds="True" />
         </Grid>
     </Grid>
 </UserControl>

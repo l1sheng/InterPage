@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>InterPage PDF.js</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #f6f7f9; color: #171a1f; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  #toolbar { height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; border-bottom: 1px solid #e8ebef; position: fixed; inset: 0 0 auto 0; z-index: 20; }
+  #toolbar button { border: 0; background: #f1f3f5; color: #344054; border-radius: 7px; padding: 6px 11px; cursor: pointer; font-size: 13px; }
+  #toolbar button:hover { background: #e8ebef; }
+  #toolbar .page { font-size: 12px; color: #6b7280; min-width: 64px; text-align: center; }
+  #viewer { position: absolute; inset: 44px 0 0 0; overflow: auto; padding: 22px; text-align: center; }
+  #page { position: relative; margin: 0 auto; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.08); overflow: visible; }
+  #canvas { display: block; }
+  .textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; user-select: text; }
+  .textLayer span { position: absolute; color: transparent; white-space: pre; transform-origin: 0 0; cursor: text; user-select: text; }
+  .textLayer ::selection { background: rgba(255, 213, 79, .6); }
+  #linkBtn { position: absolute; display: none; z-index: 30; width: 96px; height: 32px; border: 0; border-radius: 8px; background: #4176e6; color: #fff; font-size: 12px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  #status { position: fixed; right: 18px; bottom: 14px; font-size: 12px; color: #6b7280; z-index: 20; }
+  #error { display: none; margin: 80px auto; max-width: 640px; background: #fff; border: 1px solid #f0c0c0; padding: 18px; border-radius: 10px; color: #a33; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <button id="prev">上一页</button>
+  <span class="page" id="pageLabel">1 / 1</span>
+  <button id="next">下一页</button>
+  <button id="zoomOut">−</button>
+  <span class="page" id="zoomLabel">100%</span>
+  <button id="zoomIn">+</button>
+</div>
+<div id="viewer">
+  <div id="page">
+    <canvas id="canvas"></canvas>
+    <div id="textLayer" class="textLayer"></div>
+    <button id="linkBtn">建立关联</button>
+  </div>
+  <div id="error"></div>
+</div>
+<div id="status">Ctrl + 滚轮缩放</div>
+<script type="module">
+import * as pdfjsLib from './pdf.min.mjs';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
+
+const params = new URLSearchParams(location.search);
+let pdfDoc = null;
+let currentPage = Math.max(1, Number(params.get('page') || '1'));
+let currentScale = 1.35;
+let renderToken = 0;
+let selectedText = '';
+let selectedPage = 1;
+
+const canvas = document.getElementById('canvas');
+const textLayer = document.getElementById('textLayer');
+const pageBox = document.getElementById('page');
+const pageLabel = document.getElementById('pageLabel');
+const zoomLabel = document.getElementById('zoomLabel');
+const linkBtn = document.getElementById('linkBtn');
+const errorBox = document.getElementById('error');
+const viewer = document.getElementById('viewer');
+
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.style.display = 'block';
+}
+
+function hideLinkButton() {
+  linkBtn.style.display = 'none';
+}
+
+function post(message) {
+  if (window.chrome?.webview) {
+    window.chrome.webview.postMessage(JSON.stringify(message));
+  }
+}
+
+document.getElementById('prev').onclick = () => goToPage(currentPage - 1);
+document.getElementById('next').onclick = () => goToPage(currentPage + 1);
+document.getElementById('zoomOut').onclick = () => zoomBy(-0.15);
+document.getElementById('zoomIn').onclick = () => zoomBy(0.15);
+
+viewer.addEventListener('wheel', event => {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  zoomBy(event.deltaY > 0 ? -0.15 : 0.15);
+}, { passive: false });
+
+async function load() {
+  try {
+    pdfDoc = await pdfjsLib.getDocument({
+      url: './document.pdf',
+      cMapUrl: './cmaps/',
+      cMapPacked: true,
+      standardFontDataUrl: './standard_fonts/'
+    }).promise;
+    await goToPage(currentPage);
+  } catch (error) {
+    showError('PDF 加载失败：' + (error?.message || error));
+  }
+}
+
+async function renderPage(number) {
+  if (!pdfDoc) return;
+  const target = Math.max(1, Math.min(pdfDoc.numPages, number));
+  currentPage = target;
+  pageLabel.textContent = `${target} / ${pdfDoc.numPages}`;
+  zoomLabel.textContent = `${Math.round(currentScale * 100)}%`;
+
+  const page = await pdfDoc.getPage(target);
+  const viewport = page.getViewport({ scale: currentScale });
+  const token = ++renderToken;
+
+  canvas.width = Math.floor(viewport.width);
+  canvas.height = Math.floor(viewport.height);
+  canvas.style.width = `${Math.floor(viewport.width)}px`;
+  canvas.style.height = `${Math.floor(viewport.height)}px`;
+  pageBox.style.width = `${Math.floor(viewport.width)}px`;
+  pageBox.style.height = `${Math.floor(viewport.height)}px`;
+  textLayer.style.width = `${Math.floor(viewport.width)}px`;
+  textLayer.style.height = `${Math.floor(viewport.height)}px`;
+  textLayer.replaceChildren();
+  hideLinkButton();
+  selectedText = '';
+
+  const context = canvas.getContext('2d');
+  await page.render({ canvasContext: context, viewport }).promise;
+  if (token !== renderToken) return;
+
+  const textContent = await page.getTextContent();
+  for (const item of textContent.items) {
+    if (!item.str) continue;
+    const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+    const fontHeight = Math.hypot(tx[2], tx[3]);
+    const angle = Math.atan2(tx[1], tx[0]);
+
+    const span = document.createElement('span');
+    span.textContent = item.str;
+    span.style.left = `${tx[4]}px`;
+    span.style.top = `${tx[5] - fontHeight}px`;
+    span.style.fontSize = `${fontHeight}px`;
+    span.style.fontFamily = 'Arial, sans-serif';
+    span.style.transform = `rotate(${angle}rad)`;
+    textLayer.appendChild(span);
+
+    const targetWidth = item.width * currentScale;
+    const measuredWidth = span.getBoundingClientRect().width;
+    if (measuredWidth > 0 && targetWidth > 0) {
+      span.style.transform += ` scaleX(${targetWidth / measuredWidth})`;
+    }
+  }
+
+  post({ type: 'page', page: currentPage, pages: pdfDoc.numPages });
+}
+
+async function goToPage(number) {
+  if (!pdfDoc) return;
+  await renderPage(number);
+  viewer.scrollTop = 0;
+}
+
+async function zoomBy(delta) {
+  currentScale = Math.max(0.75, Math.min(2.5, currentScale + delta));
+  await renderPage(currentPage);
+}
+
+document.addEventListener('selectionchange', () => {
+  window.setTimeout(updateSelection, 0);
+});
+
+function updateSelection() {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || !selection.toString().trim() ||
+      !pageBox.contains(selection.anchorNode)) {
+    hideLinkButton();
+    return;
+  }
+
+  const range = selection.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
+  if (!rect || rect.width === 0 || rect.height === 0) {
+    hideLinkButton();
+    return;
+  }
+
+  const pageRect = pageBox.getBoundingClientRect();
+  linkBtn.style.left = `${Math.max(0, rect.left - pageRect.left + rect.width / 2 - 48)}px`;
+  linkBtn.style.top = `${Math.max(0, rect.top - pageRect.top - 40)}px`;
+  linkBtn.style.display = 'block';
+  selectedText = selection.toString();
+  selectedPage = currentPage;
+
+  post({
+    type: 'selection',
+    text: selectedText,
+    page: selectedPage
+  });
+}
+
+linkBtn.addEventListener('mousedown', event => event.preventDefault());
+
+linkBtn.onclick = () => {
+  if (!selectedText) return;
+  post({ type: 'create-link', text: selectedText, page: selectedPage });
+};
+
+window.goToPage = goToPage;
+window.zoomBy = zoomBy;
+
+load();
+</script>
+</body>
+</html>

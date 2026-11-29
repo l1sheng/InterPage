@@ -121,6 +121,16 @@ public class DocumentViewModel : ViewModelBase
 
     public int PageCount => _pages.Count;
 
+    public void SetPageFromWeb(int pageNumber)
+    {
+        if (PageCount == 0)
+        {
+            return;
+        }
+
+        CurrentPageNumber = Math.Clamp(pageNumber, 1, PageCount);
+    }
+
     public string PageIndicator => PageCount == 0 ? "0 / 0" : $"{CurrentPageNumber} / {PageCount}";
 
     public bool CanGoPrevious => CurrentPageNumber > 1;
@@ -756,6 +766,43 @@ public class DocumentViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectionButtonY));
         CreateLinkCommand.NotifyCanExecuteChanged();
         NotifyHighlight();
+    }
+
+    public async Task CreateLinkFromWebSelectionAsync(string text, int pageNumber)
+    {
+        if (Document is null || string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        var block = _blocks.FirstOrDefault(item => item.PageNumber == pageNumber)
+                    ?? _blocks.FirstOrDefault();
+        if (block is null)
+        {
+            StatusText = "当前页面没有可用的文本块";
+            return;
+        }
+
+        var anchor = await _documentStorage.AddAnchorAsync(new SentenceRecord
+        {
+            DocumentId = Document.Id,
+            PageNumber = pageNumber,
+            BlockId = block.Id,
+            BlockOrder = block.BlockOrder,
+            SentenceOrder = 1_000_000,
+            Text = text.Trim(),
+            StartOffset = 0,
+            EndOffset = text.Trim().Length,
+            TextHash = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(text.Trim())))
+        });
+
+        _contentNavigationService.NavigateTo(ContentNavigationConstant.LinkEditor,
+            new LinkEditorContext
+            {
+                SourceDocument = Document,
+                SourceSentence = anchor
+            });
     }
 
     private async Task CreateLinkAsync()

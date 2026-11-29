@@ -1,17 +1,15 @@
 # 页间 InterPage
 
 > 本地 PDF 学习资料库 + 可解释知识图谱 + 自由文字选区关联。  
-> 项目状态：**M5 完成，核心功能闭环**。
-
-![InterPage 自由文字选择](docs/screenshots/16-inline-sentence-selection.png)
+> 项目状态：**M5 完成；阅读器已切换到 PDF.js + WebView2**。
 
 ## 项目简介
 
 InterPage 是一个只在本地运行的 PDF 学习工具，面向有文本层的电子版 PDF：
 
 - 扫描本地学习文件夹，建立 PDF 资料库
-- 阅读 PDF，支持目录、翻页、缩放、页内搜索
-- 在 PDF 页面上直接拖动鼠标，选择任意文字范围
+- 使用 PDF.js 阅读 PDF，支持目录、翻页、缩放、页内搜索
+- 在 PDF 原生文字层上用鼠标选择任意文字
 - 把一段文字关联到另一篇文档中的目标内容
 - 查看文档、章节、关键词组成的可解释图谱
 - 搜索文档、正文和知识点
@@ -32,29 +30,21 @@ InterPage 是一个只在本地运行的 PDF 学习工具，面向有文本层�
 - 列表显示标题、文件名、页数、大小、修改时间、扫描版标记
 - 扫描进度和失败摘要
 
-### PDF 阅读器
+### PDF 阅读器（PDF.js）
 
-- PDFtoImage 将当前页渲染为 PNG
-- 上一页 / 下一页
-- 75%–200% 缩放
-- **Ctrl + 滚轮缩放**
-- PDF 书签目录
-- 页内搜索，点击结果跳页
-- 页码、加载、失败提示
-
-### 自由文字选择
-
-- 使用 PdfPig `Page.Letters` 的字符级几何信息定位文字
-- 在 PDF 页面上按住鼠标左键拖动
-- 可选择一个字、一个词、一句话、一整段
-- 选区按行绘制底色，不是整页一个大矩形
-- “建立关联”按钮紧贴选区上方居中
-- 点击页面未选中区域取消选择
-- 右侧句子列表已移除，阅读区域更大
+- PDF.js 负责页面渲染和原生文字层
+- WebView2 承载 PDF.js 页面
+- 支持上一页/下一页
+- 支持 75%–250% 缩放
+- 支持 Ctrl + 滚轮缩放
+- 支持 PDF 原生文字选择、双击选词、三击选段、Ctrl+C 复制
+- 选中文字后，页面内显示“建立关联”按钮
+- 点击 PDF 空白区域可取消选择
+- 不再使用自绘图片 + 自绘字符命中区
 
 ### 跨文档关联
 
-- 自由文字选区可保存为锚点
+- 选中的任意文字可保存为锚点
 - 搜索目标文档中的句子/文字
 - 关系类型：解释 / 前置 / 例子 / 对比 / 引用
 - 关联保存到 `sentence_links`
@@ -102,9 +92,10 @@ InterPage 是一个只在本地运行的 PDF 学习工具，面向有文本层�
 | UI | Avalonia 11.0.10、FluentTheme、Inter |
 | MVVM | CommunityToolkit.Mvvm |
 | DI | Microsoft.Extensions.DependencyInjection |
-| PDF 文本 | PdfPig 0.1.16 |
-| PDF 渲染 | PDFtoImage 4.1.1 |
-| 图形 | SkiaSharp 2.88.8 |
+| PDF 阅读器 | PDF.js 4.10.38 + WebView2 |
+| WebView 控件 | WebView.Avalonia 11.0.0.1 |
+| PDF 文本提取 | PdfPig 0.1.16 |
+| PDF 页面渲染 | PDF.js canvas |
 | 数据库 | SQLite + Dapper + Microsoft.Data.Sqlite |
 | 图标 | Material.Icons.Avalonia 2.1.0（MIT） |
 | 测试 | xUnit + NSubstitute |
@@ -115,30 +106,60 @@ InterPage 是一个只在本地运行的 PDF 学习工具，面向有文本层�
 InterPage/
 ├── src/
 │   ├── InterPage/
+│   │   ├── Assets/pdfjs/          # 离线 PDF.js 资源
 │   │   ├── Views/                 # XAML 页面与极薄 code-behind
-│   │   ├── Services/              # 文件选择、导航实现
-│   │   ├── Converters/            # 图标、位图转换
+│   │   ├── Services/              # 文件选择、导航、本地 PDF 静态服务
+│   │   ├── Converters/
 │   │   ├── ViewLocator.cs
-│   │   └── ServiceLocator.cs
+│   │   ├── ServiceLocator.cs
+│   │   └── app.manifest           # NativeControlHost/WebView2 需要
 │   └── InterPage.Library/
-│       ├── Models/                # 文档、页、块、句子、图谱模型
-│       ├── Services/              # 扫描、解析、渲染、存储、搜索、图谱
-│       ├── ViewModels/            # 页面 ViewModel
-│       └── Helpers/               # 分句、关键词、路径
+│       ├── Models/
+│       ├── Services/
+│       ├── ViewModels/
+│       └── Helpers/
 ├── tests/
 │   └── InterPage.UnitTest/
 ├── tools/
-│   ├── PdfSpike/                  # PDF 技术验证
-│   └── TestRunner/                # 当前环境的测试 runner
+│   ├── PdfSpike/
+│   └── TestRunner/
 ├── docs/screenshots/
 ├── InterPage.sln
 └── README.md
 ```
 
+## PDF.js 运行方式
+
+阅读器由三部分组成：
+
+```text
+DocumentView
+  └── WebView (WebView2)
+        └── http://127.0.0.1:<port>/viewer.html
+              ├── PDF.js canvas
+              ├── PDF.js textLayer
+              └── 选区按钮 / JS bridge
+```
+
+本机启动一个只监听 `127.0.0.1` 的随机端口静态服务器：
+
+- `/viewer.html`：阅读器页面
+- `/pdf.min.mjs`、`/pdf.worker.min.mjs`：PDF.js 资源
+- `/cmaps/`、`/standard_fonts/`：PDF.js 字体资源
+- `/document.pdf`：当前打开的 PDF
+
+这样 PDF.js 的 Worker、CMap 和字体都能通过同源 HTTP 加载，不受本地文件 CORS 限制。
+
+### 前置条件
+
+- Windows
+- 本机安装 Microsoft Edge WebView2 Runtime
+- 项目自带 `Assets/pdfjs`，不需要联网
+
 ## 分层说明
 
-- `InterPage.Library` 不引用 Avalonia，负责业务、PDF、SQLite、图谱和 ViewModel
-- `InterPage` 只负责 Views、导航实现、文件对话框、图标和转换器
+- `InterPage.Library` 不引用 Avalonia，负责业务、PDF 文本、SQLite、图谱和 ViewModel
+- `InterPage` 负责 Views、导航实现、文件对话框、PDF.js WebView、图标和转换器
 - 所有业务能力通过 `IXxx` 接口注入，`ServiceLocator` 统一注册
 - `ViewModelBase.SetParameter` 负责页面参数传递
 - `IContentNavigationService` + `MainViewModel.ContentStack` 维护页面返回栈
@@ -206,8 +227,8 @@ dotnet watch --project src/InterPage run
 2. 选择包含电子版 PDF 的目录
 3. 等待扫描
 4. 点击 PDF 卡片
-5. 在页面上拖动选择文字
-6. 点击上方「建立关联」
+5. 在 PDF 文字层拖动选择
+6. 点击选区上方的「建立关联」
 
 数据目录可通过环境变量覆盖：
 
@@ -252,29 +273,19 @@ passed=16 failed=0
 dotnet test InterPage.sln
 ```
 
-## 自动冒烟
-
-```powershell
-$env:INTERPAGE_DATA_DIR = "$PWD\.data"
-$env:INTERPAGE_SMOKE_FOLDER = "$PWD\samples\your-pdf-folder"
-dotnet run --project src/InterPage --no-build -- --smoke
-```
-
-截图输出到 `src/InterPage/bin/Debug/net8.0/smoke/`。
-
 ## 已知限制
 
+- 需要 Windows WebView2 Runtime
 - 仅支持本地 PDF，不联网
 - 仅支持有文本层的 PDF；扫描版只检测、不做 OCR
-- 文本选择依赖 PDF 字符层；旋转页、复杂排版或异常字体的坐标可能有偏差
-- 高亮按字符/行绘制，不是 PDF 阅读器原生排版选择
+- PDF.js 的文字选择接近浏览器 PDF，但仍受 PDF 本身的文本层质量影响
 - 关联为手动单向关系，暂不支持编辑/删除
 - 图谱和搜索使用规则/词频，不是语义向量检索
-- 页面按需渲染，没有持久化页面缓存
+- 页面按需由 PDF.js 渲染，没有持久化页面缓存
 
 ## 第三方声明
 
-PDF 解析、渲染、UI、MVVM、DI、图标和测试依赖的授权说明见：
+PDF.js、WebView、PDF 解析、UI、MVVM、DI、图标和测试依赖的授权说明见：
 
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 

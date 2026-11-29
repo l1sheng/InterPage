@@ -1,5 +1,6 @@
 using System;
 using Avalonia;
+using Avalonia.WebView.Desktop;
 
 namespace InterPage;
 
@@ -12,6 +13,7 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .UseDesktopWebView()
             .WithInterFont()
             .LogToTrace();
 }

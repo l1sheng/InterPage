@@ -65,6 +65,31 @@
 - 许可证：MIT
 - 用途：测试运行基础设施
 
+## PDF 阅读器
+
+### PDF.js
+
+- 项目：https://github.com/mozilla/pdf.js
+- 许可证：Apache-2.0
+- 版本：`pdfjs-dist 4.10.38`
+- 用途：PDF 页面渲染、原生文字层、浏览器文字选择
+- 资源：`src/InterPage/Assets/pdfjs/`
+- 说明：已随项目离线分发，不依赖 CDN 或外网。
+
+### WebView.Avalonia / WebView.Avalonia.Desktop
+
+- 项目：https://github.com/MicroSugarDeveloperOrg/Webviews.Avalonia
+- 许可证：MIT
+- 版本：`11.0.0.1`
+- 用途：在 Avalonia 中承载 WebView2
+- 说明：Windows 使用系统 WebView2 Runtime。
+
+### Microsoft Edge WebView2 Runtime
+
+- 项目：https://developer.microsoft.com/microsoft-edge/webview2/
+- 用途：Windows 上的 WebView2 运行环境
+- 说明：由系统安装，不随项目打包；程序启动前需要本机可用的 WebView2 Runtime。
+
 ## 图标库
 
 ### Material.Icons.Avalonia / Material.Icons

@@ -33,6 +33,7 @@ public class ServiceLocator
     public IContentNavigationService ContentNavigationService => _provider.GetRequiredService<IContentNavigationService>();
     public ILibraryScanService LibraryScanService => _provider.GetRequiredService<ILibraryScanService>();
     public IPreferenceStorage PreferenceStorage => _provider.GetRequiredService<IPreferenceStorage>();
+    public PdfViewerServer PdfViewerServer => _provider.GetRequiredService<PdfViewerServer>();
 
     public void Initialize()
     {
@@ -61,6 +62,7 @@ public class ServiceLocator
         services.AddSingleton<ILibraryScanService, LibraryScanService>();
         services.AddSingleton<IPreferenceStorage, JsonPreferenceStorage>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
+        services.AddSingleton<PdfViewerServer>();
 
         services.AddSingleton<IRootNavigationService, RootNavigationService>();
         services.AddSingleton<IMenuNavigationService, MenuNavigationService>();
