@@ -62,7 +62,7 @@ InterPage 是一个完全本地运行的 PDF 学习工具。它不要求把 PDF 
 - [设置](docs/screenshots/09-settings.png)
 - [测试输出](docs/screenshots/10-tests.png)
 
-> 04-split.png 也保留在截图目录中；WebView2 的第二个原生画面在部分系统截屏方案下可能捕获不完整，实际窗口运行以应用为准。
+> WebView2 的第二个原生画面在部分系统截屏方案下可能捕获不完整，实际窗口运行以应用为准。
 
 ---
 
@@ -345,9 +345,7 @@ InterPage/
 │       ├── ViewModels/
 │       └── Helpers/
 ├── tests/InterPage.UnitTest/
-├── tools/
-│   ├── PdfSpike/
-│   └── TestRunner/
+├── tools/TestRunner/
 ├── docs/screenshots/
 ├── InterPage.sln
 ├── README.md
@@ -379,7 +377,6 @@ View
 IDocumentStorage
 ISentenceLinkStorage
 IPdfDocumentReader
-IPdfPageRenderer
 IFileHashService
 ILibraryScanService
 IPreferenceStorage
@@ -535,6 +532,4 @@ PDF.js、WebView、PdfPig、Avalonia、SQLite、Material Icons 等依赖的许�
 
 ## 开发文档
 
-完整里程碑、架构决策和当前实现说明见：
-
-[InterPage-PLAN.md](../InterPage-PLAN.md)
+开发规划仅保存在本地 `InterPage-PLAN.md`，不随仓库提交。

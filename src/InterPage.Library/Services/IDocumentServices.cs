@@ -62,14 +62,6 @@ public interface IPdfDocumentReader
         CancellationToken cancellationToken = default);
 }
 
-public interface IPdfPageRenderer
-{
-    Task<byte[]> RenderPageAsync(string filePath,
-        int pageNumber,
-        int dpi = 144,
-        CancellationToken cancellationToken = default);
-}
-
 public interface IFileHashService
 {
     Task<string> ComputeAsync(string filePath, CancellationToken cancellationToken = default);

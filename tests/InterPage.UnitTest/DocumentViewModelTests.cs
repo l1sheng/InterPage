@@ -15,7 +15,6 @@ public class DocumentViewModelTests
     public async Task OpenLink_ShouldNavigateToTargetPageAndSentence()
     {
         var storage = Substitute.For<IDocumentStorage>();
-        var renderer = Substitute.For<IPdfPageRenderer>();
         var reader = Substitute.For<IPdfDocumentReader>();
         var links = Substitute.For<ISentenceLinkStorage>();
         var navigation = Substitute.For<IContentNavigationService>();
@@ -33,14 +32,11 @@ public class DocumentViewModelTests
             FilePath = "/tmp/target.pdf"
         });
         links.GetForDocumentAsync(7).Returns(Array.Empty<SentenceLinkView>());
-        renderer.RenderPageAsync(Arg.Any<string>(), Arg.Any<int>(),
-                Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new byte[] { 1 }));
         reader.ReadOutlineAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation, TestFactory.CreateLinkSidebar());
+        var vm = new DocumentViewModel(storage, reader, links, navigation, TestFactory.CreateLinkSidebar());
         vm.SetParameter(new DocumentRecord { Id = 7, Title = "源", FilePath = "/tmp/source.pdf" });
         await vm.LoadAsync();
 
@@ -63,7 +59,6 @@ public class DocumentViewModelTests
     public async Task SelectSentenceAt_ShouldSelectSentenceFromPageArea()
     {
         var storage = Substitute.For<IDocumentStorage>();
-        var renderer = Substitute.For<IPdfPageRenderer>();
         var reader = Substitute.For<IPdfDocumentReader>();
         var links = Substitute.For<ISentenceLinkStorage>();
         var navigation = Substitute.For<IContentNavigationService>();
@@ -101,14 +96,11 @@ public class DocumentViewModelTests
             }
         });
         links.GetForDocumentAsync(7).Returns(Array.Empty<SentenceLinkView>());
-        renderer.RenderPageAsync(Arg.Any<string>(), Arg.Any<int>(),
-                Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new byte[] { 1 }));
         reader.ReadOutlineAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation, TestFactory.CreateLinkSidebar());
+        var vm = new DocumentViewModel(storage, reader, links, navigation, TestFactory.CreateLinkSidebar());
         vm.SetParameter(new DocumentRecord
         {
             Id = 7,
@@ -128,7 +120,6 @@ public class DocumentViewModelTests
     public async Task SelectTextRange_ShouldSupportCharacterAndWordSelection()
     {
         var storage = Substitute.For<IDocumentStorage>();
-        var renderer = Substitute.For<IPdfPageRenderer>();
         var reader = Substitute.For<IPdfDocumentReader>();
         var links = Substitute.For<ISentenceLinkStorage>();
         var navigation = Substitute.For<IContentNavigationService>();
@@ -153,14 +144,11 @@ public class DocumentViewModelTests
         });
         storage.GetSentencesAsync(7, 1).Returns(Array.Empty<SentenceRecord>());
         links.GetForDocumentAsync(7).Returns(Array.Empty<SentenceLinkView>());
-        renderer.RenderPageAsync(Arg.Any<string>(), Arg.Any<int>(),
-                Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new byte[] { 1 }));
         reader.ReadOutlineAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation, TestFactory.CreateLinkSidebar());
+        var vm = new DocumentViewModel(storage, reader, links, navigation, TestFactory.CreateLinkSidebar());
         vm.SetParameter(new DocumentRecord
         {
             Id = 7,
@@ -187,7 +175,6 @@ public class DocumentViewModelTests
     public async Task Load_PagesAndPaging_ShouldWork()
     {
         var storage = Substitute.For<IDocumentStorage>();
-        var renderer = Substitute.For<IPdfPageRenderer>();
         var reader = Substitute.For<IPdfDocumentReader>();
         var links = Substitute.For<ISentenceLinkStorage>();
         var navigation = Substitute.For<IContentNavigationService>();
@@ -200,14 +187,11 @@ public class DocumentViewModelTests
         storage.GetBlocksAsync(7).Returns(Array.Empty<DocumentBlockRecord>());
         storage.GetSentencesAsync(7, Arg.Any<int>()).Returns(Array.Empty<SentenceRecord>());
         links.GetForDocumentAsync(7).Returns(Array.Empty<SentenceLinkView>());
-        renderer.RenderPageAsync(Arg.Any<string>(), Arg.Any<int>(),
-                Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new byte[] { 1, 2, 3 }));
         reader.ReadOutlineAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<System.Collections.Generic.IReadOnlyList<PdfOutlineItem>>(
                 Array.Empty<PdfOutlineItem>()));
 
-        var vm = new DocumentViewModel(storage, renderer, reader, links, navigation, TestFactory.CreateLinkSidebar());
+        var vm = new DocumentViewModel(storage, reader, links, navigation, TestFactory.CreateLinkSidebar());
         vm.SetParameter(new DocumentRecord
         {
             Id = 7,
@@ -219,7 +203,6 @@ public class DocumentViewModelTests
 
         Assert.Equal(2, vm.PageCount);
         Assert.Equal(1, vm.CurrentPageNumber);
-        Assert.True(vm.HasPage);
         Assert.Equal("1 / 2", vm.PageIndicator);
 
         await vm.NextPageCommand.ExecuteAsync(null);

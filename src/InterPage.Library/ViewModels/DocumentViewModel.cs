@@ -18,7 +18,6 @@ public class DocumentViewModel : ViewModelBase
     private const double SelectionButtonWidth = 96;
 
     private readonly IDocumentStorage _documentStorage;
-    private readonly IPdfPageRenderer _pageRenderer;
     private readonly IPdfDocumentReader _documentReader;
     private readonly ISentenceLinkStorage _linkStorage;
     private readonly IContentNavigationService _contentNavigationService;
@@ -34,7 +33,6 @@ public class DocumentViewModel : ViewModelBase
     private int _selectionEnd = -1;
     private bool _hasTextSelection;
     private string _selectionText = string.Empty;
-    private byte[] _pageImage;
     private SentenceRecord _selectedSentence;
     private int _currentPageNumber;
     private int _zoomPercent = 100;
@@ -47,14 +45,12 @@ public class DocumentViewModel : ViewModelBase
     private int _pendingSentenceId;
 
     public DocumentViewModel(IDocumentStorage documentStorage,
-        IPdfPageRenderer pageRenderer,
         IPdfDocumentReader documentReader,
         ISentenceLinkStorage linkStorage,
         IContentNavigationService contentNavigationService,
         LinkSidebarViewModel linkSidebar)
     {
         _documentStorage = documentStorage;
-        _pageRenderer = pageRenderer;
         _documentReader = documentReader;
         _linkStorage = linkStorage;
         _contentNavigationService = contentNavigationService;
@@ -105,18 +101,6 @@ public class DocumentViewModel : ViewModelBase
 
     public LinkSidebarViewModel LinkSidebar => _linkSidebar;
 
-    public byte[] PageImage
-    {
-        get => _pageImage;
-        private set
-        {
-            if (SetProperty(ref _pageImage, value))
-            {
-                OnPropertyChanged(nameof(HasPage));
-            }
-        }
-    }
-
     public int CurrentPageNumber
     {
         get => _currentPageNumber;
@@ -151,8 +135,6 @@ public class DocumentViewModel : ViewModelBase
     public bool CanGoPrevious => CurrentPageNumber > 1;
 
     public bool CanGoNext => CurrentPageNumber > 0 && CurrentPageNumber < PageCount;
-
-    public bool HasPage => PageImage is { Length: > 0 };
 
     public int ZoomPercent
     {
@@ -369,12 +351,6 @@ public class DocumentViewModel : ViewModelBase
                 return;
             }
 
-            await RenderCurrentPageAsync(version);
-            if (!IsCurrentLoad(document, version))
-            {
-                return;
-            }
-
             if (_pendingSentenceId > 0)
             {
                 SelectedSentence = CurrentSentences.FirstOrDefault(
@@ -510,46 +486,6 @@ public class DocumentViewModel : ViewModelBase
         BuildSentenceAreas();
     }
 
-    private async Task RenderCurrentPageAsync(int version = -1)
-    {
-        if (Document is null || CurrentPageNumber <= 0)
-        {
-            PageImage = null;
-            UpdateHighlight();
-            return;
-        }
-
-        var document = Document;
-        var pageNumber = CurrentPageNumber;
-        try
-        {
-            var image = await _pageRenderer.RenderPageAsync(
-                document.FilePath, pageNumber);
-            if ((version >= 0 && version != _loadVersion) ||
-                !ReferenceEquals(Document, document) ||
-                CurrentPageNumber != pageNumber)
-            {
-                return;
-            }
-
-            PageImage = image;
-            OnPropertyChanged(nameof(PageDisplayHeight));
-            BuildPageTextMap();
-            BuildSentenceAreas();
-            UpdateHighlight();
-        }
-        catch (Exception exception)
-        {
-            if (version >= 0 && version != _loadVersion)
-            {
-                return;
-            }
-
-            PageImage = null;
-            StatusText = "页面渲染失败：" + exception.Message;
-        }
-    }
-
     private async Task GoPreviousAsync()
     {
         if (CanGoPrevious)
@@ -574,14 +510,8 @@ public class DocumentViewModel : ViewModelBase
         }
 
         var target = Math.Clamp(pageNumber, 1, PageCount);
-        if (target == CurrentPageNumber && PageImage is { Length: > 0 })
-        {
-            return;
-        }
-
         CurrentPageNumber = target;
         await LoadPageSentencesAsync();
-        await RenderCurrentPageAsync();
     }
 
     private async Task OpenLinkAsync(SentenceLinkView link)

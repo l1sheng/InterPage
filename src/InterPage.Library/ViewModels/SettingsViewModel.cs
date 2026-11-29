@@ -100,7 +100,7 @@ public class SettingsViewModel : ViewModelBase
         ".NET 8 + Avalonia 11",
         "MVVM + Microsoft.Extensions.DependencyInjection",
         "SQLite + Dapper",
-        "PdfPig 文本提取 + PDFtoImage 页面渲染",
+        "PDF.js 页面渲染 + PdfPig 文本提取",
         "Material.Icons.Avalonia 开源图标"
     };
 
