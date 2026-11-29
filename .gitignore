@@ -34,6 +34,9 @@ coverage/
 *.WebView2/
 **/*.WebView2/
 
+# 本地报告生成脚本（不提交）
+tools/build_final_report.py
+
 # 本地示例 PDF（避免提交大文件）
 samples/**/*.pdf
 
