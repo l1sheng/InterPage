@@ -31,4 +31,21 @@
         <Content Include="Assets\pdfjs\**\*" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="Assets\test-docs\**\*" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
+
+    <!--
+        WebView2 的托管程序集 Microsoft.Web.WebView2.Core.dll 内部通过
+        Assembly.Location 定位同目录的原生 WebView2Loader.dll。
+        单文件发布会把它打进 exe，导致 Location 为空、无法找到原生库，
+        进而误报“缺少 WebView2 Runtime”。因此将它排除在单文件之外。
+        ExcludeFromSingleFile 在 SDK 中作为 ResolvedFileToPublish 项的
+        元数据生效，故通过 target 给对应文件打上该标记。
+    -->
+    <Target Name="ExcludeWebView2CoreFromSingleFile" BeforeTargets="_ComputeFilesToBundle">
+        <ItemGroup>
+            <ResolvedFileToPublish
+                Update="@(ResolvedFileToPublish)"
+                Condition="'%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'Microsoft.Web.WebView2.Core.dll'"
+                ExcludeFromSingleFile="true" />
+        </ItemGroup>
+    </Target>
 </Project>
