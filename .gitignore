@@ -39,6 +39,9 @@ samples/**/*.pdf
 
 # 打包
 *.zip
+installer/
+redist/
+*.iss
 
 # 系统
 Thumbs.db
